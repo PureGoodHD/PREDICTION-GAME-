@@ -1,0 +1,9 @@
+node_modules/
+client/dist/
+client/public/vision/
+client/public/models/hand_landmarker.task
+.env
+.env.*
+!.env.example
+coverage/
+.DS_Store

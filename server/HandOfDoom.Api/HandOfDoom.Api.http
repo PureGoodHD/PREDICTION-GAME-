@@ -1,0 +1,36 @@
+@host = http://localhost:5241
+@playerId = 00000000-0000-0000-0000-000000000001
+
+GET {{host}}/api/health
+
+###
+
+POST {{host}}/api/auth/guest
+Content-Type: application/json
+
+{
+  "playerId": "{{playerId}}"
+}
+
+###
+
+POST {{host}}/api/readings
+Content-Type: application/json
+x-player-id: {{playerId}}
+
+{
+  "source": "fate",
+  "features": {
+    "size": 0.35,
+    "spread": 0.7,
+    "thumb": 0.4,
+    "curled": 0.4,
+    "fingers": {
+      "thumb": 0.4,
+      "index": 0.5,
+      "middle": 0.5,
+      "ring": 0.5,
+      "pinky": 0.5
+    }
+  }
+}

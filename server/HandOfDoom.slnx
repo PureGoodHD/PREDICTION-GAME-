@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="HandOfDoom.Api.Tests/HandOfDoom.Api.Tests.csproj" />
+  <Project Path="HandOfDoom.Api/HandOfDoom.Api.csproj" />
+</Solution>

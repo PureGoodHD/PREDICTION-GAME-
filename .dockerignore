@@ -1,0 +1,11 @@
+.git
+.github
+.vs
+node_modules
+client
+server/**/bin
+server/**/obj
+server/publish
+*.user
+.env
+.env.*

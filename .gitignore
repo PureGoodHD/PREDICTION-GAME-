@@ -2,6 +2,11 @@ node_modules/
 client/dist/
 client/public/vision/
 client/public/models/hand_landmarker.task
+server/**/bin/
+server/**/obj/
+server/publish/
+*.user
+.vs/
 .env
 .env.*
 !.env.example

@@ -1,4 +1,5 @@
 import { classifyFeatures } from "./features.js";
+import { hashString } from "./rarity.js";
 
 const fallbackFortunes = [
   { category: "wide", opening: "Your plans have spread out like a fitted sheet with a personal grudge.", lines: ["The thumb found the charger you checked twice.", "The index finger picked a snack with no evidence.", "The middle finger recommends a chair and one calm minute.", "The ring finger says your calendar owes you an apology.", "The pinky found a crumb and called it progress."], closing: "Proceed with confidence and return the tote bag to the closet." },
@@ -27,7 +28,7 @@ export function pickFallback(features = null) {
   return {
     readingId: null,
     fortune: {
-      id: `offline-${Math.floor(Math.random() * 1e9)}`,
+      id: `offline-${hashString(fortune.opening)}`,
       category: fortune.category,
       opening: fortune.opening,
       fingerLines: Object.fromEntries(fingerNames.map((name, index) => [name, fortune.lines[index]])),

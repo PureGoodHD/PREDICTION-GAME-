@@ -1,5 +1,6 @@
 using HandOfDoom.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace HandOfDoom.Api.Infrastructure;
 
@@ -50,7 +51,11 @@ public sealed class DatabaseMigrator(
                 await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
                 try
                 {
-                    await db.Database.ExecuteSqlRawAsync(sql, cancellationToken);
+                    await using var command = db.Database.GetDbConnection().CreateCommand();
+                    command.CommandText = sql;
+                    command.Transaction = transaction.GetDbTransaction();
+                    command.CommandTimeout = db.Database.GetCommandTimeout() ?? 30;
+                    await command.ExecuteNonQueryAsync(cancellationToken);
                     await db.Database.ExecuteSqlRawAsync(
                         "INSERT INTO schema_migrations (name) VALUES ({0})",
                         [name],

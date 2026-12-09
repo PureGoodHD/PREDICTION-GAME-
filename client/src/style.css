@@ -46,6 +46,7 @@ body {
   background:
     radial-gradient(1200px 700px at 80% -10%, rgba(180, 140, 255, .16), transparent 60%),
     radial-gradient(900px 600px at 0% 30%, rgba(255, 122, 89, .1), transparent 60%),
+    url("/hand-of-doom-bg.png") center / cover no-repeat,
     var(--bg);
   color: var(--ink);
 }
@@ -323,8 +324,11 @@ h2 {
 .sound-button.is-on { color: var(--gold); border-color: var(--line-gold); background: rgba(255, 209, 102, .08); }
 
 main { width: min(1180px, 94vw); margin: 20px auto 80px; }
-.screen { display: none; min-height: 62vh; }
+.screen { display: none; min-height: 62vh; background-color: #14101d; }
 .screen.active { display: block; animation: screen-in var(--motion-screen) var(--ease-ui) both; }
+.screen[data-screen="home"] { background: url("/backgrounds/home-oracle-lobby.webp") center / cover no-repeat, #14101d; }
+.screen[data-screen="reading"] { background: url("/backgrounds/reading-ritual-screen.webp") center / cover no-repeat, #14101d; }
+.screen[data-screen="reveal"] { background: url("/backgrounds/reveal-fortune-card-moment.webp") center / cover no-repeat, #14101d; }
 .section-heading { margin: 46px 0 30px; }
 .section-heading h1 { font-size: clamp(2.6rem, 6vw, 4.4rem); }
 .section-heading > p:last-child { max-width: 620px; color: var(--muted); line-height: 1.65; }

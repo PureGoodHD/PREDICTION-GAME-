@@ -42,7 +42,6 @@ import {
   createDailyQuests,
   dailyReward,
   dayKey,
-  favorBand,
   isYesterday,
   levelFromXp,
   nextRank,
@@ -63,10 +62,8 @@ const scanUi = {
   canvas: $("#landmark-canvas"),
   context: $("#landmark-canvas")?.getContext("2d") ?? null,
   countdown: $("#countdown"),
-  countdownArc: $("#countdown-arc"),
   countdownRing: $("#countdown-ring"),
   scanner: $("#scanner"),
-  signal: $("#signal-state"),
   stability: $("#stability-bar"),
   status: $("#scan-status"),
   statusDot: $("#status-dot"),
@@ -126,43 +123,6 @@ const state = {
   oracleEvents: null,
   lastOmenKey: null,
   lastHud: {}
-};
-
-const RITUAL_MESSAGES = [
-  "Shuffling the deck of consequences…",
-  "Consulting the thumb union…",
-  "Aligning Mercury with your snack schedule…",
-  "Cross-checking your palm against the group chat…",
-  "Asking the stars to be less cryptic…",
-  "Filing the paperwork with the cosmos…",
-  "Warming up the dramatic lighting…",
-  "Ignoring three very obvious warnings…"
-];
-
-const SCAN_LABELS = {
-  searching: "SEARCHING",
-  found: "HAND FOUND",
-  locked: "TRACKING",
-  unstable: "UNSTABLE",
-  error: "OFFLINE"
-};
-
-const ORACLE_QUIPS = {
-  accept: [
-    "A wise choice. The oracle will remember this for at least four minutes.",
-    "Accepted. The cosmos has stamped the form with a tiny golden thumb.",
-    "You have surrendered to fate. Fate is pretending to be surprised."
-  ],
-  argue: [
-    "Objection logged. The oracle has moved it to the pile marked 'adorable'.",
-    "The stars have received your complaint and are drafting a sigh.",
-    "Your argument has been filed under 'bold, but no'."
-  ],
-  reroll: [
-    "A reroll. The oracle is pretending it did not rehearse the first one.",
-    "New fate, same hand. The deck is shuffling judgmentally.",
-    "You rejected a prophecy. It has told the other prophecies."
-  ]
 };
 
 function loadProfile() {
@@ -261,10 +221,6 @@ function formatNumber(value) {
   return numberFormatter.format(Math.max(0, Math.round(Number(value) || 0)));
 }
 
-function pick(list) {
-  return list[Math.floor(Math.random() * list.length)];
-}
-
 function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -356,13 +312,10 @@ function updateSoundButton() {
   if (toggle) {
     toggle.setAttribute("aria-pressed", String(state.sound));
     toggle.classList.toggle("is-on", state.sound);
+    toggle.title = state.sound ? "Sound on" : "Sound off";
   }
-  const icon = $("#sound-icon");
-  if (icon) icon.textContent = state.sound ? "♪" : "♪";
-  const label = $("#sound-label");
-  if (label) label.textContent = state.sound ? "Sound on" : "Sound off";
   const settingsButton = $("#settings-sound");
-  if (settingsButton) settingsButton.textContent = state.sound ? "Turn sound off" : "Turn sound on";
+  if (settingsButton) settingsButton.textContent = state.sound ? "On" : "Off";
 }
 
 function setSound(enabled, { persist = true, silent = false } = {}) {
@@ -374,10 +327,7 @@ function setSound(enabled, { persist = true, silent = false } = {}) {
     } catch {}
   }
   updateSoundButton();
-  if (!silent && state.sound) {
-    audio.play("golden");
-    toast({ icon: "♪", title: "Sound on", message: "The oracle has warmed up its tiny synth.", tone: "cool" });
-  }
+  if (!silent && state.sound) audio.play("golden");
 }
 
 function addXp(amount) {
@@ -395,9 +345,9 @@ function addXp(amount) {
     toast({
       icon: rank.sigil,
       title: `Level ${after.level}: ${rank.name}`,
-      message: `+${gained} fate shards. ${rank.blurb}`,
+      message: `+${gained} ✦`,
       tone: "gold",
-      duration: 5600
+      duration: 4200
     });
     screenFlash("rgba(255, 209, 102, 0.18)");
   }
@@ -406,10 +356,7 @@ function addXp(amount) {
 
 function changeFavor(delta) {
   state.profile.favor = adjustFavor(state.profile.favor, delta);
-  const band = favorBand(state.profile.favor);
-  state.oracleLine = pick(band.lines);
   saveProfile();
-  renderFavor();
   renderHud();
 }
 
@@ -417,12 +364,11 @@ function renderHud() {
   const profile = state.profile;
   const level = levelFromXp(profile.xp);
   const rank = rankForLevel(level.level);
-  const ring = $("#hud-level-ring");
-  if (ring) {
-    ring.style.setProperty("--progress", `${level.percent}%`);
-    ring.title = level.level >= MAX_LEVEL
-      ? `${formatNumber(profile.xp)} XP · maximum rank`
-      : `${formatNumber(level.into)} / ${formatNumber(level.needed)} XP to level ${level.level + 1}`;
+  const hudLevel = $("#hud-level");
+  if (hudLevel) {
+    hudLevel.title = level.level >= MAX_LEVEL
+      ? `${formatNumber(profile.xp)} XP`
+      : `${formatNumber(level.into)} / ${formatNumber(level.needed)} XP`;
   }
   const levelNumber = $("#hud-level-number");
   if (levelNumber) levelNumber.textContent = String(level.level);
@@ -432,59 +378,10 @@ function renderHud() {
   if (xpBar) xpBar.style.width = `${level.percent}%`;
   setStat($("#hud-streak"), profile.streak);
   setStat($("#hud-shards"), profile.shards);
-  const favorBar = $("#hud-favor-bar");
-  if (favorBar) favorBar.style.width = `${profile.favor}%`;
-  const favorValue = $("#hud-favor-value");
-  if (favorValue) favorValue.textContent = String(profile.favor);
-}
-
-function renderFavor() {
-  const profile = state.profile;
-  const band = favorBand(profile.favor);
-  if (!state.oracleLine) state.oracleLine = pick(band.lines);
-  const label = $("#favor-label");
-  if (label) label.textContent = band.label;
-  const bar = $("#favor-bar");
-  if (bar) bar.style.width = `${profile.favor}%`;
-  const value = $("#favor-value");
-  if (value) value.textContent = String(profile.favor);
-  const line = $("#oracle-line");
-  if (line) line.textContent = state.oracleLine;
-  const panel = $("#oracle-panel");
-  if (panel) panel.dataset.band = band.id;
-  const hudBar = $("#hud-favor-bar");
-  if (hudBar) hudBar.style.width = `${profile.favor}%`;
-  const hudValue = $("#hud-favor-value");
-  if (hudValue) hudValue.textContent = String(profile.favor);
 }
 
 function renderHome() {
-  const profile = state.profile;
-  const level = levelFromXp(profile.xp);
-  setStat($("#stat-level"), level.level);
-  setStat($("#stat-readings"), profile.stats.readings);
-  setStat($("#stat-codex"), collectedCount());
-  setStat($("#stat-streak"), profile.dailyStreak);
-  const claimed = profile.dailyClaimedDate === dayKey();
-  const dailyKicker = $("#home-daily-kicker");
-  if (dailyKicker) dailyKicker.textContent = claimed ? "Claimed today" : "Once a day";
-  const dailyCopy = $("#home-daily-copy");
-  if (dailyCopy) {
-    dailyCopy.textContent = claimed
-      ? `${profile.dailyStreak}-day streak. The calendar is rattled.`
-      : "A fresh, deeply unverified forecast.";
-  }
-  const codexCount = $("#home-codex-count");
-  if (codexCount) {
-    const count = collectedCount();
-    codexCount.textContent = `${formatNumber(count)} ${count === 1 ? "card" : "cards"} collected`;
-  }
-  const achievementCount = $("#home-achievement-count");
-  if (achievementCount) {
-    achievementCount.textContent = `${earnedAchievementIds().size}/${ACHIEVEMENT_DEFS.length} unlocked`;
-  }
   renderQuests();
-  renderFavor();
 }
 
 function renderQuests() {
@@ -494,9 +391,8 @@ function renderQuests() {
   for (const quest of state.profile.quests) {
     const done = quest.progress >= quest.target;
     const item = createElement("article", `quest${done ? " complete" : ""}${quest.claimed ? " claimed" : ""}`);
-    item.append(createElement("span", "quest-icon", quest.icon));
     const copy = createElement("div", "quest-copy");
-    copy.append(createElement("strong", "", quest.title), createElement("p", "", quest.blurb));
+    copy.append(createElement("strong", "", quest.title));
     const progress = createElement("div", "quest-progress");
     const track = createElement("span", "quest-track");
     const fill = createElement("i");
@@ -524,7 +420,7 @@ function renderQuests() {
     const midnight = new Date(now);
     midnight.setHours(24, 0, 0, 0);
     const minutes = Math.max(0, Math.round((midnight.getTime() - now.getTime()) / 60000));
-    reset.textContent = `Resets in ${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+    reset.textContent = `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
   }
 }
 
@@ -548,8 +444,8 @@ function claimQuestById(id, button) {
   }
   toast({
     icon: result.reward.icon,
-    title: "Contract complete",
-    message: `${result.reward.title} paid out ${result.reward.xp} XP and ${result.reward.shards} shards.`,
+    title: result.reward.title,
+    message: `+${result.reward.xp} XP · +${result.reward.shards} ✦`,
     tone: "gold"
   });
   trackEvent("quest_claimed", { questId: id, xp: result.reward.xp, shards: result.reward.shards });
@@ -582,35 +478,25 @@ function achievementStats() {
   };
 }
 
-function earnedAchievementIds() {
-  const earnedSet = new Set(state.profile.earnedAchievements);
-  const stats = achievementStats();
-  return new Set(ACHIEVEMENT_DEFS
-    .filter(definition => earnedSet.has(definition.id) || achievementProgress(definition, stats).done)
-    .map(definition => definition.id));
-}
-
 function renderRankCard() {
   const profile = state.profile;
   const level = levelFromXp(profile.xp);
   const rank = rankForLevel(level.level);
   const next = nextRank(level.level);
-  const medallion = $("#rank-medallion");
-  if (medallion) medallion.textContent = rank.sigil;
   const name = $("#rank-name");
-  if (name) name.textContent = rank.name;
+  if (name) name.textContent = `Lv ${level.level} · ${rank.name}`;
   const nextLabel = $("#rank-next");
   if (nextLabel) {
     nextLabel.textContent = next
-      ? `${formatNumber(Math.max(0, level.needed - level.into))} XP to ${next.name} at level ${next.level}.`
-      : "Maximum rank. The cosmos has run out of titles.";
+      ? `${formatNumber(Math.max(0, level.needed - level.into))} XP to ${next.name}`
+      : "Max rank";
   }
   const xpBar = $("#rank-xp-bar");
   if (xpBar) xpBar.style.width = `${level.percent}%`;
   const xpCopy = $("#rank-xp-copy");
   if (xpCopy) {
     xpCopy.textContent = level.level >= MAX_LEVEL
-      ? `${formatNumber(profile.xp)} XP · maximum rank`
+      ? `${formatNumber(profile.xp)} XP`
       : `${formatNumber(level.into)} / ${formatNumber(level.needed)} XP`;
   }
   const readings = $("#rank-readings");
@@ -634,7 +520,6 @@ function renderAchievements() {
     const earned = earnedSet.has(definition.id) || progress.done;
     if (earned) unlocked += 1;
     const item = createElement("article", `achievement ${earned ? "earned" : "locked"}`);
-    item.append(createElement("span", "achievement-icon", definition.icon));
     const copy = createElement("div", "achievement-copy");
     copy.append(createElement("strong", "", definition.name), createElement("p", "", definition.description));
     const bar = createElement("div", "achievement-progress");
@@ -645,12 +530,11 @@ function renderAchievements() {
     bar.append(track, createElement("span", "quest-meta", earned ? "Earned" : `${progress.current}/${progress.target}`));
     copy.append(bar);
     item.append(copy);
-    if (earned) item.append(createElement("span", "achievement-state", "Earned"));
     list.append(item);
   }
   const summary = $("#progress-summary");
   if (summary) {
-    summary.textContent = `${unlocked} of ${ACHIEVEMENT_DEFS.length} achievements · ${formatNumber(state.profile.xp)} XP · ${formatNumber(state.profile.shards)} shards`;
+    summary.textContent = `${unlocked}/${ACHIEVEMENT_DEFS.length} · ${formatNumber(state.profile.xp)} XP · ${formatNumber(state.profile.shards)} ✦`;
   }
 }
 
@@ -687,7 +571,7 @@ function renderCodex() {
     [...list.querySelectorAll("details[open]")].map(item => item.dataset.fortuneId)
   );
   if (!state.codexLoaded) {
-    list.replaceChildren(createElement("p", "empty-state", "Opening the codex…"));
+    list.replaceChildren(createElement("p", "empty-state", "Loading…"));
     return;
   }
   const codex = visibleCodex();
@@ -695,17 +579,16 @@ function renderCodex() {
   const count = $("#codex-count");
   if (count) count.textContent = formatNumber(codex.length);
   const types = $("#codex-types");
-  if (types) types.textContent = `${covered}/5 hand types`;
+  if (types) types.textContent = `${covered}/5 types`;
   const progress = $("#codex-progress-bar");
   if (progress) progress.style.width = `${(covered / 5) * 100}%`;
   if (!codex.length) {
     const empty = createElement("div", "empty-state rich");
     empty.append(
       createElement("span", "empty-icon", "▤"),
-      createElement("strong", "", "No fortunes collected yet."),
-      createElement("p", "", "The empty shelf is judging you quietly. Get a reading and start the collection.")
+      createElement("strong", "", "No cards yet")
     );
-    const button = createElement("button", "button secondary", "Get a reading");
+    const button = createElement("button", "button secondary", "New reading");
     button.type = "button";
     button.dataset.screen = "home";
     empty.append(button);
@@ -719,9 +602,7 @@ function renderCodex() {
       : codex.filter(fortune => fortune.category === state.codexFilter);
   list.replaceChildren();
   if (!filtered.length) {
-    list.append(createElement("p", "empty-state", state.codexFilter === "favorites"
-      ? "No saved fortunes yet."
-      : "No cards in this hand type yet."));
+    list.append(createElement("p", "empty-state", "No matching cards."));
     return;
   }
   for (const fortune of filtered) {
@@ -742,7 +623,7 @@ function renderCodex() {
     item.append(summary);
     const content = createElement("div", "collection-content");
     appendFortune(content, fortune, { compact: true, rarity: tier });
-    const favorite = createElement("button", "button secondary favorite-toggle", fortune.favorited ? "Saved" : "Save fortune");
+    const favorite = createElement("button", "button secondary favorite-toggle", fortune.favorited ? "Saved" : "Save");
     favorite.type = "button";
     favorite.dataset.favoriteId = String(fortune.id);
     favorite.setAttribute("aria-pressed", String(Boolean(fortune.favorited)));
@@ -758,7 +639,7 @@ async function toggleCodexFavorite(button) {
   if (!/^\d+$/.test(id ?? "")) return;
   const previousLabel = button.textContent;
   button.disabled = true;
-  button.textContent = "Saving…";
+  button.textContent = "…";
   button.setAttribute("aria-busy", "true");
   try {
     const result = await api("/players/me/favorites/" + encodeURIComponent(id), { method: "POST" });
@@ -766,12 +647,12 @@ async function toggleCodexFavorite(button) {
     if (fortune) fortune.favorited = Boolean(result.favorited);
     cacheCodex(state.codex);
     renderCodex();
-    setStatus(result.favorited ? "Fortune saved." : "Fortune removed from saved.");
+    setStatus(result.favorited ? "Saved." : "Removed.");
   } catch {
     button.disabled = false;
     button.textContent = previousLabel;
     button.removeAttribute("aria-busy");
-    setStatus("Saved fortunes are unavailable while offline.");
+    setStatus("Unavailable offline.");
   }
 }
 
@@ -779,33 +660,18 @@ function renderDaily() {
   const profile = state.profile;
   const today = dayKey();
   const claimed = profile.dailyClaimedDate === today;
-  const flames = $("#daily-flames");
-  if (flames) {
-    flames.replaceChildren();
-    const lit = Math.min(7, profile.dailyStreak);
-    for (let index = 0; index < 7; index += 1) {
-      flames.append(createElement("span", `flame${index < lit ? " lit" : ""}`, "🔥"));
-    }
-    if (profile.dailyStreak > 7) flames.append(createElement("span", "flame-more", `×${profile.dailyStreak}`));
-  }
   const copy = $("#daily-streak-copy");
-  if (copy) {
-    copy.textContent = profile.dailyStreak > 0
-      ? `${profile.dailyStreak}-day streak.`
-      : "Your daily streak starts after your first claim.";
-  }
+  if (copy) copy.textContent = `${profile.dailyStreak}d streak`;
   const preview = $("#daily-reward-preview");
   if (preview) {
     const nextStreak = isYesterday(profile.dailyClaimedDate, today) ? profile.dailyStreak + 1 : 1;
     const reward = claimed ? dailyReward(profile.dailyStreak) : dailyReward(nextStreak);
-    preview.textContent = claimed
-      ? `Today's payout: +${reward.xp} XP and +${reward.shards} shards.`
-      : `Next payout: +${reward.xp} XP and +${reward.shards} shards.`;
+    preview.textContent = `+${reward.xp} XP · +${reward.shards} ✦`;
   }
   const button = $("#claim-daily");
   if (button) {
     button.disabled = state.dailyLoading;
-    button.textContent = state.dailyLoading ? "Drawing the card…" : claimed ? "View today's omen" : "Reveal today's omen";
+    button.textContent = state.dailyLoading ? "Loading…" : claimed ? "View" : "Claim";
   }
   const empty = $("#daily-empty");
   if (empty) empty.hidden = Boolean($("#daily-result")?.children.length);
@@ -834,8 +700,7 @@ function appendFortune(container, fortune, { compact = false, rarity = null } = 
   article.append(list, createElement("p", "fortune-closing", fortune.closing));
   const footer = createElement("div", "fortune-footer");
   footer.append(
-    createElement("span", "card-serial", `CARD ${hashString(`${fortune.id}:${fortune.opening}`).toString(36).toUpperCase().slice(0, 6)}`),
-    createElement("span", "card-rarity", `${tier.name} · ${tier.stars}/5`)
+    createElement("span", "card-serial", `#${hashString(`${fortune.id}:${fortune.opening}`).toString(36).toUpperCase().slice(0, 6)}`)
   );
   article.append(footer);
   container.append(article);
@@ -890,32 +755,15 @@ function displayReading(reading, { source = "scan", minRarity = null } = {}) {
   renderQuests();
   renderAchievements();
 
-  const band = favorBand(state.profile.favor);
   const offline = reading.online === false;
-  $("#reveal-mood").textContent = `The oracle is ${band.label.toLowerCase()} about this one.`;
   $("#mature-badge").hidden = !fortune.mature;
-  $("#share-reading").textContent = fortune.mature ? "Make an 18+ share card" : "Make a share card";
-  $("#reveal-rarity").textContent = tier.name;
-  $("#reveal-rarity").className = `rarity-badge rarity-${tier.id}`;
-  $("#reveal-rarity-name").textContent = `${tier.name} ${tier.stars >= 4 ? "fortune" : "find"}`;
+  $("#share-reading").textContent = "Share";
   $("#reveal-stars").textContent = starString(tier);
   $("#reveal-stars").style.color = tier.color;
-  $("#reveal-xp").textContent = `+${reward.xp}`;
-  $("#reveal-shards").textContent = `+${reward.shards}`;
-  $("#reveal-streak").textContent = String(state.profile.streak);
+  $("#reveal-xp").textContent = `+${reward.xp} XP`;
+  $("#reveal-shards").textContent = `+${reward.shards} ✦`;
+  $("#reveal-streak").textContent = `${state.profile.streak}d`;
   $("#reveal-new").hidden = !isNew;
-  const notes = [];
-  if (isNew) notes.push("New discovery +12 XP");
-  if (source === "camera") notes.push("Camera bonus +8 XP");
-  if (tier.xp) notes.push(`${tier.name} bonus +${tier.xp} XP`);
-  if (state.profile.streak > 1) notes.push(`${state.profile.streak}-day streak bonus`);
-  if (minRarity) notes.push("Golden reroll: Rare or better");
-  $("#reveal-reward-note").textContent = notes.length ? notes.join(" · ") : "The oracle has paid you in exposure. And XP.";
-  const aura = $("#card-aura");
-  if (aura) {
-    aura.className = `card-aura rarity-${tier.id}`;
-    aura.style.setProperty("--rarity", tier.color);
-  }
   const article = appendFortune($("#fortune-card"), fortune, { rarity: tier });
   if (article) article.classList.add("flip-in");
   renderOracleAnswer();
@@ -926,16 +774,16 @@ function displayReading(reading, { source = "scan", minRarity = null } = {}) {
   audio.play("flip");
   scheduleVisualEffect(() => audio.play("reveal", { stars: tier.stars }), 110);
   scheduleVisualEffect(() => {
-    const stage = $(".card-stage");
-    const rect = stage?.getBoundingClientRect();
+    const card = $("#fortune-card");
+    const rect = card?.getBoundingClientRect();
     if (rect) {
       burst({
         x: rect.left + rect.width / 2,
-        y: rect.top + Math.min(rect.height / 2, 320),
-        count: 34 + tier.stars * 8,
+        y: rect.top + Math.min(rect.height / 2, 260),
+        count: 30 + tier.stars * 6,
         colors: [tier.color, "#ffd166", "#ff7a59", "#b48cff"]
       });
-      floatText(`+${reward.xp} XP`, { x: rect.left + rect.width / 2, y: rect.top + 80, color: tier.color });
+      floatText(`+${reward.xp} XP`, { x: rect.left + rect.width / 2, y: rect.top + 60, color: tier.color });
     }
   }, 260);
   if (tier.stars >= 4) scheduleVisualEffect(() => confetti({ count: tier.stars === 5 ? 160 : 100 }), 380);
@@ -987,26 +835,6 @@ async function getReading(features, { source = "fate", minRarity = null, golden 
 
 function startRitual() {
   stopRitual();
-  const messages = [...RITUAL_MESSAGES];
-  for (let index = messages.length - 1; index > 0; index -= 1) {
-    const swap = Math.floor(Math.random() * (index + 1));
-    [messages[index], messages[swap]] = [messages[swap], messages[index]];
-  }
-  let cursor = 0;
-  const message = $("#ritual-message");
-  if (message) message.textContent = messages[0];
-  state.ritualTimer = setInterval(() => {
-    cursor = (cursor + 1) % messages.length;
-    const target = $("#ritual-message");
-    if (!target) return;
-    target.textContent = messages[cursor];
-    if (!prefersReducedMotion() && target.animate) {
-      target.animate(
-        [{ opacity: 0.55, transform: "translateY(5px)" }, { opacity: 1, transform: "translateY(0)" }],
-        { duration: 240, easing: "cubic-bezier(.2, .8, .2, 1)" }
-      );
-    }
-  }, 1600);
   audio.play("whoosh");
 }
 
@@ -1029,12 +857,10 @@ function renderOracleAnswer() {
   panel.hidden = false;
   const text = $("#oracle-question-text");
   if (text) text.textContent = question.text;
-  const category = $("#oracle-question-category");
-  if (category) category.textContent = `Filed under ${question.category ?? "fate"} · the oracle keeps its own records`;
   if (state.oracleAnswered) {
     if (input) input.disabled = true;
     if (submit) submit.hidden = true;
-    if (status) status.textContent = `Recorded. The oracle will weigh: "${state.oracleAnswer}".`;
+    if (status) status.textContent = "Sent.";
     updateRevealActions();
     return;
   }
@@ -1083,24 +909,19 @@ async function handleOracleAnswerSubmit() {
   if (!question || state.oracleLoading) return;
   const input = $("#oracle-answer-input");
   const answer = (input?.value ?? state.oracleAnswer ?? "").trim();
-  if (!answer) {
-    setStatus("The oracle wants a real answer before it reads your future.");
-    return;
-  }
+  if (!answer) return;
   state.oracleLoading = true;
-  setStatus("Sending your answer to the oracle…");
+  setStatus("");
   try {
     const result = await submitOracleAnswer({ questionId: question.id, answer });
     state.oracleAnswer = String(result?.answer ?? answer);
     state.oracleAnsweredIds.add(String(question.id));
     state.oracleAnswered = true;
-    setStatus("The oracle has heard you.");
     renderOracleAnswer();
     audio.play("accept");
-    toast({ icon: "◉", title: "Answer received", message: "The oracle has recorded your answer.", tone: "cool" });
     trackEvent("oracle_answered", { category: String(question.category ?? "fate") });
   } catch (error) {
-    state.oracleAnswerError = error?.message ?? "The oracle missed your answer.";
+    state.oracleAnswerError = error?.message ?? "Failed to send.";
     setStatus(state.oracleAnswerError);
   } finally {
     state.oracleLoading = false;
@@ -1108,8 +929,7 @@ async function handleOracleAnswerSubmit() {
 }
 
 function updateRevealActions() {
-  const awaitingAnswer = state.online !== false && state.oracleQuestion !== null && !state.oracleAnswered;
-  const locked = state.rated || awaitingAnswer;
+  const locked = state.rated;
   const accept = $("#accept-reading");
   if (accept) accept.disabled = locked;
   const argue = $("#argue-reading");
@@ -1118,12 +938,8 @@ function updateRevealActions() {
   if (reroll) reroll.disabled = locked;
   const golden = $("#golden-reroll");
   if (golden) {
-    golden.disabled = state.profile.shards < 2 || awaitingAnswer;
-    golden.title = awaitingAnswer
-      ? "Answer the oracle's question before sentencing fate."
-      : state.profile.shards < 2
-        ? "Need 2 fate shards for a guaranteed Rare or better."
-        : "Spend 2 shards for a guaranteed Rare or better.";
+    golden.disabled = state.profile.shards < 2;
+    golden.title = state.profile.shards < 2 ? "Need 2 ✦" : "Guaranteed Rare+";
   }
 }
 
@@ -1169,14 +985,12 @@ function sendRating(reading, action) {
 async function rateReading(action) {
   const reading = state.current;
   if (!reading || state.readingInFlight) return;
-  const awaitingAnswer = state.online !== false && state.oracleQuestion !== null && !state.oracleAnswered;
-  if (awaitingAnswer) return;
   if ((action === "accept" || action === "argue") && state.rated) return;
   trackEvent("rating", { action, online: state.online !== false });
   if (action === "golden") {
     if (state.profile.shards < 2) {
       audio.play("error");
-      toast({ icon: "✦", title: "Not enough shards", message: "A golden reroll costs 2 fate shards. Accept fate or finish a contract.", tone: "danger" });
+      toast({ icon: "✦", title: "Need 2 ✦", message: "Not enough shards.", tone: "danger" });
       return;
     }
     state.profile.shards -= 2;
@@ -1235,10 +1049,10 @@ async function rateReading(action) {
     renderAchievements();
     if (action === "accept") {
       audio.play("accept");
-      toast({ icon: "♡", title: "Fate accepted", message: "The oracle is insufferably pleased. +6 favor.", tone: "warm" });
+      setStatus("Accepted · +6 XP");
     } else {
       audio.play("argue");
-      toast({ icon: "⚡", title: "Objection filed", message: "The oracle added it to its imaginary paperwork. −5 favor.", tone: "danger" });
+      setStatus("Argued · +5 XP");
     }
     void sendRating(reading, action);
   }
@@ -1306,10 +1120,8 @@ function drawLandmarks(landmarks) {
 }
 
 function setScanStatus(message, signal = "searching") {
-  const { status, signal: signalState, statusDot, scanner } = scanUi;
+  const { status, statusDot, scanner } = scanUi;
   if (status && status.textContent !== message) status.textContent = message;
-  const label = SCAN_LABELS[signal] ?? signal.toUpperCase();
-  if (signalState && signalState.textContent !== label) signalState.textContent = label;
   if (statusDot && statusDot.dataset.state !== signal) statusDot.dataset.state = signal;
   if (scanner && scanner.dataset.signal !== signal) scanner.dataset.signal = signal;
 }
@@ -1324,14 +1136,9 @@ function setStability(value) {
 }
 
 function setCountdown(remaining, progress) {
-  const { countdown, countdownArc: arc, countdownRing: ring } = scanUi;
+  const { countdown, countdownRing: ring } = scanUi;
   const label = String(remaining);
   if (countdown && countdown.textContent !== label) countdown.textContent = label;
-  const offset = (276.46 * (1 - Math.max(0, Math.min(1, progress)))).toFixed(1);
-  if (arc && arc.dataset.offset !== offset) {
-    arc.dataset.offset = offset;
-    arc.style.strokeDashoffset = offset;
-  }
   const locked = progress >= 1;
   if (ring && ring.classList.contains("locked") !== locked) ring.classList.toggle("locked", locked);
 }
@@ -1339,10 +1146,9 @@ function setCountdown(remaining, progress) {
 function resetScanUi() {
   const empty = $("#scanner-empty");
   if (empty) empty.hidden = false;
-  $("#scan-flash")?.classList.remove("active");
   const debug = $("#debug-overlay");
   if (debug) debug.hidden = true;
-  setScanStatus("Starting the camera on this device…", "searching");
+  setScanStatus("Starting camera…", "searching");
   setStability(0);
   setCountdown(3, 0);
 }
@@ -1360,7 +1166,7 @@ async function startScan() {
     }
     state.camera = camera;
     $("#scanner-empty").hidden = true;
-    setScanStatus("Place one open hand in view.", "searching");
+    setScanStatus("Show open hand", "searching");
     audio.play("whoosh");
     beginTracking();
   } catch (error) {
@@ -1368,10 +1174,7 @@ async function startScan() {
     game.reset();
     setScanStatus(error.message, "error");
     audio.play("error");
-    setStatus("Camera unavailable. You can still get a no-camera reading.");
-    if (state.screen === "scan") {
-      toast({ icon: "◉", title: "Camera unavailable", message: "No problem. The no-camera reading is fully operational.", tone: "danger" });
-    }
+    setStatus("Camera unavailable.");
   }
 }
 
@@ -1391,7 +1194,7 @@ function beginTracking() {
         previous = null;
         latestFeatures = null;
         previousRemaining = null;
-        setScanStatus("Place one open hand in view.", "searching");
+        setScanStatus("Show open hand", "searching");
         setStability(0);
         setCountdown(3, 0);
         state.animationFrame = requestAnimationFrame(tick);
@@ -1403,11 +1206,11 @@ function beginTracking() {
         if (game.state === "holding") game.send("HAND_MOVED");
         stableSince = null;
         previousRemaining = null;
-        setScanStatus("Hold still; the countdown has reset.", "unstable");
+        setScanStatus("Hold still", "unstable");
         setStability(15);
       } else {
         setStability(Math.max(20, 100 - (movement / HAND_CONFIG.movementLimit) * 100));
-        setScanStatus(stableSince !== null ? "Keep your hand steady." : "Hand found. Locking on…", stableSince !== null ? "locked" : "found");
+        setScanStatus(stableSince !== null ? "Hold steady" : "Locking…", stableSince !== null ? "locked" : "found");
       }
       previous = landmarks.map(point => ({ x: point.x, y: point.y }));
       if (stableSince === null) {
@@ -1437,20 +1240,15 @@ function beginTracking() {
         const features = latestFeatures;
         game.send("HOLD_COMPLETE");
         stopCamera();
-        const flash = $("#scan-flash");
-        if (flash) {
-          flash.classList.add("active");
-          setTimeout(() => flash.classList.remove("active"), 450);
-        }
         const scanner = $("#scanner");
         const rect = scanner?.getBoundingClientRect();
-        if (rect) burst({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, count: 50 });
-        screenFlash("rgba(255, 209, 102, 0.28)");
+        if (rect) burst({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, count: 40 });
+        screenFlash("rgba(255, 209, 102, 0.24)");
         void getReading(features, { source: "camera" });
         return;
       }
     } catch {
-      setScanStatus("Hand tracking stopped. Try the no-camera reading.", "error");
+      setScanStatus("Tracking stopped.", "error");
       stopCamera();
       game.reset();
       state.animationFrame = 0;
@@ -1540,7 +1338,7 @@ async function makeShareCard(fortune, tier = rarityForFortune(fortune)) {
   context.textAlign = "center";
   context.fillStyle = "#b9a98f";
   context.font = "22px Arial";
-  context.fillText("A very confident prediction about ordinary life.", 540, 1000);
+  context.fillText("THE HAND OF DOOM", 540, 1000);
   if (fortune.mature) {
     context.fillStyle = "#69271f";
     context.beginPath();
@@ -1572,7 +1370,7 @@ async function makeShareCard(fortune, tier = rarityForFortune(fortune)) {
   try {
     if (navigator.clipboard) await navigator.clipboard.writeText(formatFortuneText(fortune));
   } catch {}
-  setStatus("Share card downloaded. Its 18+ badge is included when the fortune is mature.");
+  setStatus("Share card saved.");
 }
 
 function formatFortuneText(fortune) {
@@ -1604,7 +1402,7 @@ async function shareCurrent() {
     await makeShareCard(state.current.fortune, state.current.rarity);
     applyShareProgress();
   } catch (error) {
-    if (error?.name !== "AbortError") setStatus("The share card was not shared.");
+    if (error?.name !== "AbortError") setStatus("Share failed.");
   }
 }
 
@@ -1657,9 +1455,7 @@ async function loadCodex({ silent = false } = {}) {
     state.codexLoaded = true;
     if (!silent || state.screen === "codex") renderCodex();
     if (!silent) {
-      setStatus(visibleCodex().length
-        ? "The codex is offline. Showing the cards remembered on this device."
-        : "The codex is offline. Your local fallback stays all-ages.");
+      setStatus(visibleCodex().length ? "Offline · cached" : "Offline");
     }
   }
 }
@@ -1677,12 +1473,12 @@ function clearMaturePending() {
 function hideMatureContent() {
   if (state.current?.fortune?.mature) {
     state.current = null;
-    $("#fortune-card").replaceChildren(createElement("p", "safe-message", "After Dark is off. Read an all-ages fortune when you are ready."));
+    $("#fortune-card").replaceChildren(createElement("p", "safe-message", "18+ off."));
     $("#mature-badge").hidden = true;
   }
   $$("#codex-list .collection-item").filter(item => item.querySelector(".mature-badge")).forEach(item => item.remove());
   if ($("#daily-result .mature-badge")) {
-    $("#daily-result").replaceChildren(createElement("p", "safe-message", "After Dark is off. Reveal an all-ages daily omen instead."));
+    $("#daily-result").replaceChildren(createElement("p", "safe-message", "18+ off."));
   }
   $("#reading-offline-note").hidden = true;
   $("#daily-offline-note").hidden = true;
@@ -1736,16 +1532,10 @@ async function setMatureEnabled(enabled) {
   try {
     await syncMatureSetting();
     setOfflineNote(false);
-    setStatus(enabled ? "After Dark is on." : "After Dark is off.");
-    toast({
-      icon: enabled ? "🌙" : "☾",
-      title: enabled ? "After Dark is on" : "After Dark is off",
-      message: enabled ? "The adult-humor pack is enabled. The oracle is being weird about it." : "The all-ages pack is back in charge.",
-      tone: enabled ? "cool" : "muted"
-    });
+    setStatus(enabled ? "18+ on." : "18+ off.");
   } catch {
     setOfflineNote(enabled);
-    setStatus(enabled ? "After Dark is offline. The all-ages fallback is ready." : "After Dark will stay off in this browser while offline.");
+    setStatus(enabled ? "Offline · standard pool" : "Offline");
   }
   $("#mature-toggle").checked = state.matureEnabled;
   renderCodex();
@@ -1760,7 +1550,7 @@ async function claimDaily({ silent = false } = {}) {
   state.dailyLoading = true;
   renderDaily();
   if (!silent) {
-    $("#daily-result").replaceChildren(createElement("p", "empty-state", "Consulting the daily omen…"));
+    $("#daily-result").replaceChildren(createElement("p", "empty-state", "Loading…"));
     $("#daily-empty").hidden = true;
   }
   try {
@@ -1786,13 +1576,13 @@ async function claimDaily({ silent = false } = {}) {
       if (!silent) {
         audio.play("daily");
         audio.play("coin");
-        const stage = $(".daily-stage");
+        const stage = $("#daily-result");
         const rect = stage?.getBoundingClientRect();
         if (rect) burst({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, count: 54, colors: [tier.color, "#ffd166", "#ff7a59"] });
         toast({
           icon: "☀",
-          title: `${state.profile.dailyStreak}-day streak`,
-          message: `+${reward.xp} XP and +${reward.shards} shards. The calendar is rattled.`,
+          title: `${state.profile.dailyStreak}d streak`,
+          message: `+${reward.xp} XP · +${reward.shards} ✦`,
           tone: "gold"
         });
         floatText(`+${reward.xp} XP`, { x: window.innerWidth / 2, y: window.innerHeight / 2, color: "#ffd166" });
@@ -1824,8 +1614,8 @@ async function claimDaily({ silent = false } = {}) {
         audio.play("coin");
         toast({
           icon: "☀",
-          title: "Offline omen granted",
-          message: `The oracle is offline, but the local deck still paid +${reward.xp} XP and +${reward.shards} shards.`,
+          title: "Daily claimed (offline)",
+          message: `+${reward.xp} XP · +${reward.shards} ✦`,
           tone: "warm"
         });
       }
@@ -1856,14 +1646,14 @@ function renderAccount() {
   if (!copy) return;
   const signedIn = Boolean(player && !player.isGuest);
   copy.textContent = signedIn
-    ? `Signed in as ${player.displayName}${player.email ? ` (${player.email})` : ""}. Progress syncs across devices.`
+    ? `${player.displayName}${player.email ? ` · ${player.email}` : ""}`
     : state.accountExpired
-      ? "Your session expired. Sign in again to sync progress across devices."
-      : "Playing as a guest. Create an account to carry your rank and codex to other devices.";
+      ? "Session expired"
+      : "Guest";
   const open = $("#account-open");
   if (open) {
     open.hidden = signedIn;
-    open.textContent = state.accountExpired ? "Sign in to sync" : "Sign in";
+    open.textContent = "Sign in";
   }
   const logout = $("#account-logout");
   if (logout) logout.hidden = !signedIn;
@@ -1956,7 +1746,7 @@ async function startServerSession() {
       state.account = null;
       state.accountExpired = true;
       renderAccount();
-      setStatus("Your account session expired. Sign in again to sync progress; offline play is still available.");
+      setStatus("Session expired.");
       return null;
     }
     throw error;
@@ -1977,18 +1767,18 @@ async function submitAccount() {
   const password = $("#account-password")?.value ?? "";
   const displayName = ($("#account-name")?.value ?? "").trim();
   if (!email || !password) {
-    setAccountStatus("Email and password are required.");
+    setAccountStatus("Email and password required.");
     return;
   }
   if (mode === "register" && !displayName) {
-    setAccountStatus("Pick a display name between 2 and 24 characters.");
+    setAccountStatus("Name required (2–24 chars).");
     return;
   }
 
   state.accountLoading = true;
   const submitButton = $("#account-submit");
   if (submitButton) submitButton.disabled = true;
-  setAccountStatus(mode === "register" ? "Creating account…" : "Signing in…");
+  setAccountStatus(mode === "register" ? "Creating…" : "Signing in…");
   try {
     const result = mode === "register"
       ? await registerAccount({ email, password, displayName })
@@ -2006,16 +1796,14 @@ async function submitAccount() {
     setAccountStatus("");
     toast({
       icon: "♛",
-      title: mode === "register" ? "Account forged" : "Welcome back",
-      message: mode === "register"
-        ? "Your doom now travels with you. The oracle is taking notes."
-        : `Signed in as ${result.player?.displayName ?? "the returning oracle"}.`,
+      title: mode === "register" ? "Account created" : "Signed in",
+      message: result.player?.displayName ?? "",
       tone: "gold"
     });
     await syncAchievements({ silent: true });
     await loadCodex({ silent: true });
   } catch (error) {
-    setAccountStatus(error?.message ?? "The account ledger is unavailable.");
+    setAccountStatus(error?.message ?? "Request failed.");
   } finally {
     state.accountLoading = false;
     if (submitButton) submitButton.disabled = false;
@@ -2042,26 +1830,26 @@ async function submitFeedback() {
   const kind = $("#feedback-kind")?.value ?? "other";
   const message = ($("#feedback-message")?.value ?? "").trim();
   if (!message) {
-    setFeedbackStatus("Add a sentence or two before sending.");
+    setFeedbackStatus("Message required.");
     return;
   }
   state.feedbackLoading = true;
   const button = $("#feedback-send");
   if (button) button.disabled = true;
-  setFeedbackStatus("Sending your grievance into the void…");
+  setFeedbackStatus("Sending…");
   try {
     await api("/feedback", { method: "POST", body: { kind, message } });
     trackEvent("feedback_submitted", { kind });
-    setFeedbackStatus("Received. The oracle has added it to the pile.");
+    setFeedbackStatus("Sent.");
     if ($("#feedback-message")) $("#feedback-message").value = "";
     audio.play("coin");
     setTimeout(() => {
       const panel = $("#feedback-panel");
       if (panel) panel.hidden = true;
       setFeedbackStatus("");
-    }, 1800);
+    }, 1200);
   } catch (error) {
-    setFeedbackStatus(error?.message ?? "The feedback could not be sent. Try again later.");
+    setFeedbackStatus(error?.message ?? "Send failed.");
   } finally {
     state.feedbackLoading = false;
     if (button) button.disabled = false;
@@ -2096,19 +1884,17 @@ function renderLeaderboard() {
   const seasonCopy = $("#leaderboard-season-copy");
   if (seasonCopy && season?.season) {
     const ends = new Date(season.season.endsAt);
-    seasonCopy.textContent = `${season.season.name} · ends ${ends.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}. The oracle denies playing favorites.`;
-    const homeCopy = $("#home-leaderboard-copy");
-    if (homeCopy) homeCopy.textContent = `${season.season.name} · ${formatNumber(season.points ?? 0)} points this season.`;
+    seasonCopy.textContent = `${season.season.name} · ends ${ends.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
   }
 
   const me = board?.entries?.find(entry => entry.isMe);
   const personal = $("#leaderboard-personal");
-  if (personal) personal.textContent = me ? `${me.rankName} · level ${me.level}` : (season?.position ? `Rank #${season.position}` : "Unranked");
+  if (personal) personal.textContent = me ? `${me.rankName} · Lv ${me.level}` : (season?.position ? `#${season.position}` : "Unranked");
   const personalCopy = $("#leaderboard-personal-copy");
   if (personalCopy) {
     personalCopy.textContent = me
-      ? "You are on the board. The oracle is pretending not to care."
-      : (season?.points ? `${formatNumber(season.points)} season points so far.` : "Receive a reading to enter the standings.");
+      ? `#${me.rank}`
+      : (season?.points ? `${formatNumber(season.points)} pts` : "");
   }
   setStat($("#leaderboard-points"), season?.points ?? 0);
   const position = $("#leaderboard-position");
@@ -2120,7 +1906,7 @@ function renderLeaderboard() {
   if (!board) return;
   list.replaceChildren();
   if (!board.entries?.length) {
-    list.append(createElement("p", "empty-state", "No one has dared the season yet. Be the first name the oracle mutters."));
+    list.append(createElement("p", "empty-state", "No entries yet."));
     return;
   }
   for (const entry of board.entries) {
@@ -2129,7 +1915,7 @@ function renderLeaderboard() {
     const copy = createElement("div", "leaderboard-copy");
     copy.append(
       createElement("strong", "", entry.displayName),
-      createElement("span", "", `${entry.rankName} · level ${entry.level}`)
+      createElement("span", "", `${entry.rankName} · Lv ${entry.level}`)
     );
     const score = createElement("span", "leaderboard-score", formatNumber(entry.score));
     score.append(createElement("small", "", boardDefinition.unit));
@@ -2142,7 +1928,7 @@ async function loadLeaderboard({ silent = false } = {}) {
   if (state.leaderboardLoading) return;
   state.leaderboardLoading = true;
   const list = $("#leaderboard-list");
-  if (!silent && list) list.replaceChildren(createElement("p", "empty-state", "Consulting the standings…"));
+  if (!silent && list) list.replaceChildren(createElement("p", "empty-state", "Loading…"));
   try {
     const [board, season] = await Promise.all([
       fetchLeaderboard(state.leaderboardBoard, 25),
@@ -2154,9 +1940,9 @@ async function loadLeaderboard({ silent = false } = {}) {
     trackEvent("leaderboard_view", { board: state.leaderboardBoard });
   } catch {
     if (!silent && list) {
-      list.replaceChildren(createElement("p", "empty-state", "The standings are offline. The oracle refuses to rank anyone it cannot see."));
+      list.replaceChildren(createElement("p", "empty-state", "Offline."));
     }
-    if (!silent) setStatus("The leaderboard is offline.");
+    if (!silent) setStatus("Leaderboard offline.");
   } finally {
     state.leaderboardLoading = false;
   }
@@ -2315,7 +2101,7 @@ function connectEvents() {
       await makeShareCard(state.current.fortune, state.current.rarity);
       applyShareProgress();
     } catch (error) {
-      if (error?.name !== "AbortError") setStatus("The share card was not shared.");
+      if (error?.name !== "AbortError") setStatus("Share failed.");
     }
   });
   $("#cancel-share").addEventListener("click", () => $("#share-confirm").close());
@@ -2359,7 +2145,7 @@ function connectEvents() {
     void loadLeaderboard();
   });
   $("#delete-data").addEventListener("click", async () => {
-    if (!window.confirm("Delete this player's readings, ratings, achievements, daily history, feedback, and mature confirmation?")) return;
+    if (!window.confirm("Delete all server and local data?")) return;
     try {
       await api("/players/me", { method: "DELETE" });
       removeStoredItem(consentKey);
@@ -2372,11 +2158,11 @@ function connectEvents() {
       clearSessionToken();
       location.reload();
     } catch {
-      setStatus("The server could not be reached. Your stored data was not deleted yet.");
+      setStatus("Offline. Data not deleted.");
     }
   });
   $("#reset-progress").addEventListener("click", () => {
-    if (!window.confirm("Clear this browser's cached profile and codex? Server progress will be restored on reload. Offline-only discoveries will be forgotten.")) return;
+    if (!window.confirm("Clear local cache?")) return;
     removeStoredItem(profileKey);
     removeStoredItem(codexCacheKey);
     removeStoredItem(localFortunesKey);
@@ -2460,7 +2246,6 @@ async function initialize() {
   state.codexLoaded = state.codex.length > 0 || state.localFortunes.length > 0;
   renderHud();
   renderHome();
-  renderFavor();
   renderDaily();
   renderAchievements();
   renderCodex();

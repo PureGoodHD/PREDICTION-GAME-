@@ -78,11 +78,11 @@ export async function api(path, { method = "GET", body, timeout = 6000 } = {}) {
       signal: controller.signal
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new ApiError(data.error ?? "The oracle is having trouble answering.", response.status);
+    if (!response.ok) throw new ApiError(data.error ?? "Request failed.", response.status);
     return data;
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    throw new ApiError(error.name === "AbortError" ? "The oracle took too long." : "The oracle is offline.");
+    throw new ApiError(error.name === "AbortError" ? "Timed out." : "Offline.");
   } finally {
     clearTimeout(timer);
   }

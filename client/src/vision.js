@@ -25,7 +25,7 @@ async function getLandmarker() {
 }
 
 export async function startCamera(video) {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser cannot open a camera. Try the no-camera reading instead.");
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera unavailable.");
   const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
   video.srcObject = stream;
   let landmarker;

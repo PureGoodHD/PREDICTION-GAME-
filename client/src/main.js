@@ -78,6 +78,25 @@ const codexCacheKey = "hand-of-doom-codex-cache-v1";
 const localFortunesKey = "hand-of-doom-local-fortunes-v1";
 const soundKey = "hand-of-doom-sound";
 const numberFormatter = new Intl.NumberFormat("en-US");
+const CATEGORY_LABELS = Object.freeze({
+  all: "All cards",
+  favorites: "Saved",
+  wide: "Open hand",
+  thumb: "Thumb out",
+  fist: "Closed hand",
+  small: "Small hand",
+  balanced: "In between"
+});
+const QUEST_LABELS = Object.freeze({
+  reading: "Get a reading",
+  camera: "Try the camera",
+  argue: "Say what you think",
+  accept: "Keep two readings",
+  discover: "Find two new cards",
+  reroll: "Try a new reading",
+  daily: "Get today’s reading",
+  share: "Share a reading"
+});
 const game = createGameMachine();
 
 const state = {
@@ -222,6 +241,10 @@ function formatNumber(value) {
   return numberFormatter.format(Math.max(0, Math.round(Number(value) || 0)));
 }
 
+function categoryLabel(category) {
+  return CATEGORY_LABELS[category] ?? category;
+}
+
 function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -346,7 +369,7 @@ function addXp(amount) {
     toast({
       icon: rank.sigil,
       title: `Level ${after.level}: ${rank.name}`,
-      message: `+${gained} ✦`,
+      message: `+${gained} tokens`,
       tone: "gold",
       duration: 4200
     });
@@ -363,21 +386,6 @@ function changeFavor(delta) {
 
 function renderHud() {
   const profile = state.profile;
-  const level = levelFromXp(profile.xp);
-  const rank = rankForLevel(level.level);
-  const hudLevel = $("#hud-level");
-  if (hudLevel) {
-    hudLevel.title = level.level >= MAX_LEVEL
-      ? `${formatNumber(profile.xp)} XP`
-      : `${formatNumber(level.into)} / ${formatNumber(level.needed)} XP`;
-  }
-  const levelNumber = $("#hud-level-number");
-  if (levelNumber) levelNumber.textContent = String(level.level);
-  const rankLabel = $("#hud-rank");
-  if (rankLabel) rankLabel.textContent = rank.name;
-  const xpBar = $("#hud-xp-bar");
-  if (xpBar) xpBar.style.width = `${level.percent}%`;
-  setStat($("#hud-streak"), profile.streak);
   setStat($("#hud-shards"), profile.shards);
 }
 
@@ -393,7 +401,7 @@ function renderQuests() {
     const done = quest.progress >= quest.target;
     const item = createElement("article", `quest${done ? " complete" : ""}${quest.claimed ? " claimed" : ""}`);
     const copy = createElement("div", "quest-copy");
-    copy.append(createElement("strong", "", quest.title));
+    copy.append(createElement("strong", "", QUEST_LABELS[quest.id] ?? quest.title));
     const progress = createElement("div", "quest-progress");
     const track = createElement("span", "quest-track");
     const fill = createElement("i");
@@ -403,12 +411,12 @@ function renderQuests() {
     copy.append(progress);
     item.append(copy);
     if (quest.claimed) {
-      item.append(createElement("span", "quest-badge", "Claimed"));
+      item.append(createElement("span", "quest-badge", "Done"));
     } else if (done) {
-      const button = createElement("button", "quest-claim", "Claim");
+      const button = createElement("button", "quest-claim", "Get reward");
       button.type = "button";
       button.dataset.claim = quest.id;
-      button.title = `Claim ${quest.xp} XP and ${quest.shards} shards`;
+      button.title = `Get ${quest.xp} XP and ${quest.shards} tokens`;
       item.append(button);
     } else {
       item.append(createElement("span", "quest-reward", `+${quest.xp} XP`));
@@ -421,7 +429,7 @@ function renderQuests() {
     const midnight = new Date(now);
     midnight.setHours(24, 0, 0, 0);
     const minutes = Math.max(0, Math.round((midnight.getTime() - now.getTime()) / 60000));
-    reset.textContent = `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+    reset.textContent = `Resets in ${Math.floor(minutes / 60)}h ${minutes % 60}m`;
   }
 }
 
@@ -446,7 +454,7 @@ function claimQuestById(id, button) {
   toast({
     icon: result.reward.icon,
     title: result.reward.title,
-    message: `+${result.reward.xp} XP · +${result.reward.shards} ✦`,
+    message: `+${result.reward.xp} XP · +${result.reward.shards} tokens`,
     tone: "gold"
   });
   trackEvent("quest_claimed", { questId: id, xp: result.reward.xp, shards: result.reward.shards });
@@ -499,12 +507,12 @@ function renderRankCard() {
     }
   }
   const name = $("#rank-name");
-  if (name) name.textContent = `Lv ${level.level} · ${rank.name}`;
+  if (name) name.textContent = `Level ${level.level}`;
   const nextLabel = $("#rank-next");
   if (nextLabel) {
     nextLabel.textContent = next
-      ? `${formatNumber(Math.max(0, level.needed - level.into))} XP to ${next.name}`
-      : "Max rank";
+      ? `${formatNumber(Math.max(0, level.needed - level.into))} XP to the next level`
+      : "You’re at the top level";
   }
   const xpBar = $("#rank-xp-bar");
   if (xpBar) xpBar.style.width = `${level.percent}%`;
@@ -542,14 +550,14 @@ function renderAchievements() {
     const fill = createElement("i");
     fill.style.width = `${earned ? 100 : progress.percent}%`;
     track.append(fill);
-    bar.append(track, createElement("span", "quest-meta", earned ? "Earned" : `${progress.current}/${progress.target}`));
+    bar.append(track, createElement("span", "quest-meta", earned ? "Done" : `${progress.current}/${progress.target}`));
     copy.append(bar);
     item.append(copy);
     list.append(item);
   }
   const summary = $("#progress-summary");
   if (summary) {
-    summary.textContent = `${unlocked}/${ACHIEVEMENT_DEFS.length} · ${formatNumber(state.profile.xp)} XP · ${formatNumber(state.profile.shards)} ✦`;
+    summary.textContent = `${unlocked} of ${ACHIEVEMENT_DEFS.length} badges · ${formatNumber(state.profile.xp)} XP · ${formatNumber(state.profile.shards)} tokens`;
   }
 }
 
@@ -570,7 +578,7 @@ function renderCodex() {
   if (filters && !filters.children.length) {
     const categories = ["all", "favorites", "wide", "thumb", "fist", "small", "balanced"];
     for (const category of categories) {
-      const button = createElement("button", `filter-chip${category === state.codexFilter ? " active" : ""}`, category === "all" ? "All" : category);
+      const button = createElement("button", `filter-chip${category === state.codexFilter ? " active" : ""}`, categoryLabel(category));
       button.type = "button";
       button.dataset.filter = category;
       if (category === "favorites") button.textContent = "Saved";
@@ -586,7 +594,7 @@ function renderCodex() {
     [...list.querySelectorAll("details[open]")].map(item => item.dataset.fortuneId)
   );
   if (!state.codexLoaded) {
-    list.replaceChildren(createElement("p", "empty-state", "Loading…"));
+    list.replaceChildren(createElement("p", "empty-state", "Loading your cards…"));
     return;
   }
   const codex = visibleCodex();
@@ -594,16 +602,16 @@ function renderCodex() {
   const count = $("#codex-count");
   if (count) count.textContent = formatNumber(codex.length);
   const types = $("#codex-types");
-  if (types) types.textContent = `${covered}/5 types`;
+  if (types) types.textContent = `${covered}/5 hand styles`;
   const progress = $("#codex-progress-bar");
   if (progress) progress.style.width = `${(covered / 5) * 100}%`;
   if (!codex.length) {
     const empty = createElement("div", "empty-state rich");
     empty.append(
       createElement("span", "empty-icon", "▤"),
-      createElement("strong", "", "No cards yet")
+      createElement("strong", "", "Your cards will show up here")
     );
-    const button = createElement("button", "button secondary", "New reading");
+    const button = createElement("button", "button secondary", "Get your first reading");
     button.type = "button";
     button.dataset.screen = "home";
     empty.append(button);
@@ -617,7 +625,7 @@ function renderCodex() {
       : codex.filter(fortune => fortune.category === state.codexFilter);
   list.replaceChildren();
   if (!filtered.length) {
-    list.append(createElement("p", "empty-state", "No matching cards."));
+    list.append(createElement("p", "empty-state", "No cards here yet."));
     return;
   }
   for (const fortune of filtered) {
@@ -630,7 +638,7 @@ function renderCodex() {
     const summary = document.createElement("summary");
     const top = createElement("span", "collection-top");
     top.append(
-      createElement("span", "category-pill", fortune.category),
+      createElement("span", "category-pill", categoryLabel(fortune.category)),
       createElement("span", `rarity-pill rarity-${tier.id}`, starString(tier, { empty: false }))
     );
     if (fortune.mature) top.append(createElement("span", "badge mature-badge", "18+"));
@@ -662,12 +670,12 @@ async function toggleCodexFavorite(button) {
     if (fortune) fortune.favorited = Boolean(result.favorited);
     cacheCodex(state.codex);
     renderCodex();
-    setStatus(result.favorited ? "Saved." : "Removed.");
+    setStatus(result.favorited ? "Saved to your cards." : "Removed from your cards.");
   } catch {
     button.disabled = false;
     button.textContent = previousLabel;
     button.removeAttribute("aria-busy");
-    setStatus("Unavailable offline.");
+    setStatus("You’re offline. Try again when you’re back online.");
   }
 }
 
@@ -676,17 +684,17 @@ function renderDaily() {
   const today = dayKey();
   const claimed = profile.dailyClaimedDate === today;
   const copy = $("#daily-streak-copy");
-  if (copy) copy.textContent = `${profile.dailyStreak}d streak`;
+  if (copy) copy.textContent = profile.dailyStreak ? `${profile.dailyStreak} day streak` : "Your first reading starts it";
   const preview = $("#daily-reward-preview");
   if (preview) {
     const nextStreak = isYesterday(profile.dailyClaimedDate, today) ? profile.dailyStreak + 1 : 1;
     const reward = claimed ? dailyReward(profile.dailyStreak) : dailyReward(nextStreak);
-    preview.textContent = `+${reward.xp} XP · +${reward.shards} ✦`;
+    preview.textContent = `+${reward.xp} XP · +${reward.shards} tokens`;
   }
   const button = $("#claim-daily");
   if (button) {
     button.disabled = state.dailyLoading;
-    button.textContent = state.dailyLoading ? "Loading…" : claimed ? "View" : "Claim";
+    button.textContent = state.dailyLoading ? "Getting it…" : claimed ? "View today’s reading" : "Get today’s reading";
   }
   const empty = $("#daily-empty");
   if (empty) empty.hidden = Boolean($("#daily-result")?.children.length);
@@ -711,7 +719,7 @@ function appendFortune(container, fortune, { compact = false, rarity = null } = 
     header.append(thumb);
   }
   header.append(
-    createElement("span", "category-pill", fortune.category),
+    createElement("span", "category-pill", categoryLabel(fortune.category)),
     createElement("span", `rarity-pill rarity-${tier.id}`, `${starString(tier, { empty: false })} ${tier.name}`)
   );
   if (fortune.mature) header.append(createElement("span", "badge mature-badge", "18+"));
@@ -787,8 +795,8 @@ function displayReading(reading, { source = "scan", minRarity = null } = {}) {
   $("#reveal-stars").textContent = starString(tier);
   $("#reveal-stars").style.color = tier.color;
   $("#reveal-xp").textContent = `+${reward.xp} XP`;
-  $("#reveal-shards").textContent = `+${reward.shards} ✦`;
-  $("#reveal-streak").textContent = `${state.profile.streak}d`;
+  $("#reveal-shards").textContent = `+${reward.shards} tokens`;
+  $("#reveal-streak").textContent = `${state.profile.streak} day streak`;
   $("#reveal-new").hidden = !isNew;
   const article = appendFortune($("#fortune-card"), fortune, { rarity: tier });
   if (article) article.classList.add("flip-in");
@@ -886,7 +894,7 @@ function renderOracleAnswer() {
   if (state.oracleAnswered) {
     if (input) input.disabled = true;
     if (submit) submit.hidden = true;
-    if (status) status.textContent = "Sent.";
+    if (status) status.textContent = "Answer sent.";
     updateRevealActions();
     return;
   }
@@ -947,7 +955,7 @@ async function handleOracleAnswerSubmit() {
     audio.play("accept");
     trackEvent("oracle_answered", { category: String(question.category ?? "fate") });
   } catch (error) {
-    state.oracleAnswerError = error?.message ?? "Failed to send.";
+    state.oracleAnswerError = "Couldn’t send your answer. Try again.";
     setStatus(state.oracleAnswerError);
   } finally {
     state.oracleLoading = false;
@@ -965,7 +973,7 @@ function updateRevealActions() {
   const golden = $("#golden-reroll");
   if (golden) {
     golden.disabled = state.profile.shards < 2;
-    golden.title = state.profile.shards < 2 ? "Need 2 ✦" : "Guaranteed Rare+";
+    golden.title = state.profile.shards < 2 ? "You need 2 tokens" : "Get a Rare card or better";
   }
 }
 
@@ -1016,7 +1024,7 @@ async function rateReading(action) {
   if (action === "golden") {
     if (state.profile.shards < 2) {
       audio.play("error");
-      toast({ icon: "✦", title: "Need 2 ✦", message: "Not enough shards.", tone: "danger" });
+      toast({ icon: "✦", title: "You need 2 tokens", message: "Get more from readings and daily goals.", tone: "danger" });
       return;
     }
     state.profile.shards -= 2;
@@ -1075,10 +1083,10 @@ async function rateReading(action) {
     renderAchievements();
     if (action === "accept") {
       audio.play("accept");
-      setStatus("Accepted · +6 XP");
+      setStatus("Kept · +6 XP");
     } else {
       audio.play("argue");
-      setStatus("Argued · +5 XP");
+      setStatus("Got it · +5 XP");
     }
     void sendRating(reading, action);
   }
@@ -1174,7 +1182,7 @@ function resetScanUi() {
   if (empty) empty.hidden = false;
   const debug = $("#debug-overlay");
   if (debug) debug.hidden = true;
-  setScanStatus("Starting camera…", "searching");
+  setScanStatus("Getting the camera ready…", "searching");
   setStability(0);
   setCountdown(3, 0);
 }
@@ -1192,13 +1200,13 @@ async function startScan() {
     }
     state.camera = camera;
     $("#scanner-empty").hidden = true;
-    setScanStatus("Show open hand", "searching");
+    setScanStatus("Show your open hand", "searching");
     audio.play("whoosh");
     beginTracking();
   } catch (error) {
     stopCamera();
     game.reset();
-    setScanStatus(error.message, "error");
+    setScanStatus("Couldn’t start the camera. Check your browser permissions.", "error");
     audio.play("error");
     setStatus("Camera unavailable.");
   }
@@ -1220,7 +1228,7 @@ function beginTracking() {
         previous = null;
         latestFeatures = null;
         previousRemaining = null;
-        setScanStatus("Show open hand", "searching");
+        setScanStatus("Show your open hand", "searching");
         setStability(0);
         setCountdown(3, 0);
         state.animationFrame = requestAnimationFrame(tick);
@@ -1232,11 +1240,11 @@ function beginTracking() {
         if (game.state === "holding") game.send("HAND_MOVED");
         stableSince = null;
         previousRemaining = null;
-        setScanStatus("Hold still", "unstable");
+        setScanStatus("Hold still for a moment", "unstable");
         setStability(15);
       } else {
         setStability(Math.max(20, 100 - (movement / HAND_CONFIG.movementLimit) * 100));
-        setScanStatus(stableSince !== null ? "Hold steady" : "Locking…", stableSince !== null ? "locked" : "found");
+        setScanStatus(stableSince !== null ? "Keep holding still" : "Found your hand…", stableSince !== null ? "locked" : "found");
       }
       previous = landmarks.map(point => ({ x: point.x, y: point.y }));
       if (stableSince === null) {
@@ -1274,7 +1282,7 @@ function beginTracking() {
         return;
       }
     } catch {
-      setScanStatus("Tracking stopped.", "error");
+      setScanStatus("The camera stopped. Try again.", "error");
       stopCamera();
       game.reset();
       state.animationFrame = 0;
@@ -1480,8 +1488,8 @@ async function loadCodex({ silent = false } = {}) {
     if (!state.codex.length) state.codex = loadCachedCodex();
     state.codexLoaded = true;
     if (!silent || state.screen === "codex") renderCodex();
-    if (!silent) {
-      setStatus(visibleCodex().length ? "Offline · cached" : "Offline");
+    if (!silent && state.screen === "codex") {
+      setStatus(visibleCodex().length ? "You’re offline. Showing saved cards." : "You’re offline.");
     }
   }
 }
@@ -1499,12 +1507,12 @@ function clearMaturePending() {
 function hideMatureContent() {
   if (state.current?.fortune?.mature) {
     state.current = null;
-    $("#fortune-card").replaceChildren(createElement("p", "safe-message", "18+ off."));
+    $("#fortune-card").replaceChildren(createElement("p", "safe-message", "Adult readings are off."));
     $("#mature-badge").hidden = true;
   }
   $$("#codex-list .collection-item").filter(item => item.querySelector(".mature-badge")).forEach(item => item.remove());
   if ($("#daily-result .mature-badge")) {
-    $("#daily-result").replaceChildren(createElement("p", "safe-message", "18+ off."));
+    $("#daily-result").replaceChildren(createElement("p", "safe-message", "Adult readings are off."));
   }
   $("#reading-offline-note").hidden = true;
   $("#daily-offline-note").hidden = true;
@@ -1561,7 +1569,7 @@ async function setMatureEnabled(enabled) {
     setStatus(enabled ? "18+ on." : "18+ off.");
   } catch {
     setOfflineNote(enabled);
-    setStatus(enabled ? "Offline · standard pool" : "Offline");
+    setStatus(enabled ? "You’re offline. Showing basic readings." : "You’re offline.");
   }
   $("#mature-toggle").checked = state.matureEnabled;
   renderCodex();
@@ -1576,7 +1584,7 @@ async function claimDaily({ silent = false } = {}) {
   state.dailyLoading = true;
   renderDaily();
   if (!silent) {
-    $("#daily-result").replaceChildren(createElement("p", "empty-state", "Loading…"));
+    $("#daily-result").replaceChildren(createElement("p", "empty-state", "Getting today’s reading…"));
     $("#daily-empty").hidden = true;
   }
   try {
@@ -1607,8 +1615,8 @@ async function claimDaily({ silent = false } = {}) {
         if (rect) burst({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, count: 54, colors: [tier.color, "#ffd166", "#ff7a59"] });
         toast({
           icon: "☀",
-          title: `${state.profile.dailyStreak}d streak`,
-          message: `+${reward.xp} XP · +${reward.shards} ✦`,
+          title: `${state.profile.dailyStreak}-day streak`,
+          message: `+${reward.xp} XP · +${reward.shards} tokens`,
           tone: "gold"
         });
         floatText(`+${reward.xp} XP`, { x: window.innerWidth / 2, y: window.innerHeight / 2, color: "#ffd166" });
@@ -1640,8 +1648,8 @@ async function claimDaily({ silent = false } = {}) {
         audio.play("coin");
         toast({
           icon: "☀",
-          title: "Daily claimed (offline)",
-          message: `+${reward.xp} XP · +${reward.shards} ✦`,
+          title: "Today’s reading (offline)",
+          message: `+${reward.xp} XP · +${reward.shards} tokens`,
           tone: "warm"
         });
       }
@@ -1674,12 +1682,12 @@ function renderAccount() {
   copy.textContent = signedIn
     ? `${player.displayName}${player.email ? ` · ${player.email}` : ""}`
     : state.accountExpired
-      ? "Session expired"
-      : "Guest";
+      ? "Please sign in again"
+      : "Guest · saved on this device";
   const open = $("#account-open");
   if (open) {
     open.hidden = signedIn;
-    open.textContent = "Sign in";
+    open.textContent = "Sign in / create account";
   }
   const logout = $("#account-logout");
   if (logout) logout.hidden = !signedIn;
@@ -1772,7 +1780,7 @@ async function startServerSession() {
       state.account = null;
       state.accountExpired = true;
       renderAccount();
-      setStatus("Session expired.");
+      setStatus("Please sign in again.");
       return null;
     }
     throw error;
@@ -1793,11 +1801,11 @@ async function submitAccount() {
   const password = $("#account-password")?.value ?? "";
   const displayName = ($("#account-name")?.value ?? "").trim();
   if (!email || !password) {
-    setAccountStatus("Email and password required.");
+    setAccountStatus("Add your email and password first.");
     return;
   }
   if (mode === "register" && !displayName) {
-    setAccountStatus("Name required (2–24 chars).");
+    setAccountStatus("Add a name between 2 and 24 characters.");
     return;
   }
 
@@ -1866,7 +1874,7 @@ async function submitFeedback() {
   try {
     await api("/feedback", { method: "POST", body: { kind, message } });
     trackEvent("feedback_submitted", { kind });
-    setFeedbackStatus("Sent.");
+    setFeedbackStatus("Thanks, your message was sent.");
     if ($("#feedback-message")) $("#feedback-message").value = "";
     audio.play("coin");
     setTimeout(() => {
@@ -1883,11 +1891,11 @@ async function submitFeedback() {
 }
 
 const LEADERBOARD_BOARDS = Object.freeze([
-  { id: "xp", label: "Season XP", unit: "points" },
+  { id: "xp", label: "XP", unit: "points" },
   { id: "readings", label: "Readings", unit: "readings" },
-  { id: "discoveries", label: "Discoveries", unit: "finds" },
-  { id: "rarity", label: "Rarity", unit: "rarity score" },
-  { id: "streak", label: "Best streak", unit: "days" }
+  { id: "discoveries", label: "Cards found", unit: "cards" },
+  { id: "rarity", label: "Rarest card", unit: "score" },
+  { id: "streak", label: "Longest streak", unit: "days" }
 ]);
 
 function renderLeaderboard() {
@@ -1915,7 +1923,7 @@ function renderLeaderboard() {
 
   const me = board?.entries?.find(entry => entry.isMe);
   const personal = $("#leaderboard-personal");
-  if (personal) personal.textContent = me ? `${me.rankName} · Lv ${me.level}` : (season?.position ? `#${season.position}` : "Unranked");
+  if (personal) personal.textContent = me ? `You · Level ${me.level}` : (season?.position ? `Your place: #${season.position}` : "No place yet");
   const personalCopy = $("#leaderboard-personal-copy");
   if (personalCopy) {
     personalCopy.textContent = me
@@ -1932,7 +1940,7 @@ function renderLeaderboard() {
   if (!board) return;
   list.replaceChildren();
   if (!board.entries?.length) {
-    list.append(createElement("p", "empty-state", "No entries yet."));
+    list.append(createElement("p", "empty-state", "No players here yet."));
     return;
   }
   for (const entry of board.entries) {
@@ -1941,7 +1949,7 @@ function renderLeaderboard() {
     const copy = createElement("div", "leaderboard-copy");
     copy.append(
       createElement("strong", "", entry.displayName),
-      createElement("span", "", `${entry.rankName} · Lv ${entry.level}`)
+      createElement("span", "", `Level ${entry.level}`)
     );
     const score = createElement("span", "leaderboard-score", formatNumber(entry.score));
     score.append(createElement("small", "", boardDefinition.unit));
@@ -1968,7 +1976,7 @@ async function loadLeaderboard({ silent = false } = {}) {
     if (!silent && list) {
       list.replaceChildren(createElement("p", "empty-state", "Offline."));
     }
-    if (!silent) setStatus("Leaderboard offline.");
+    if (!silent) setStatus("You’re offline. Try again when you’re back online.");
   } finally {
     state.leaderboardLoading = false;
   }
@@ -1976,8 +1984,8 @@ async function loadLeaderboard({ silent = false } = {}) {
 
 function showOmen(payload) {
   if (!payload || typeof payload !== "object") return;
-  const title = payload.title ?? "A new omen";
-  const message = payload.message ?? "The oracle has updated the cosmic noticeboard.";
+  const title = payload.title ?? "New update";
+  const message = payload.message ?? "There’s something new to check out.";
   const key = payload.id ?? `${title}:${message}`;
   if (state.lastOmenKey === key) return;
   state.lastOmenKey = key;
@@ -2030,9 +2038,21 @@ function showScreen(name) {
     if (game.state === "reading") game.reset();
   }
   if (name === "home" && game.state !== "idle") game.reset();
+  setStatus("");
   state.screen = name;
   $$(".screen").forEach(screen => screen.classList.toggle("active", screen.dataset.screen === name));
-  $$(".nav-button").forEach(button => button.classList.toggle("active", button.dataset.screen === name));
+  $$(".nav-button").forEach(button => {
+    const isProgressTab = button.dataset.screen === "achievements" && name === "leaderboard";
+    const isSettingsTab = button.dataset.screen === "settings" && name === "privacy";
+    const isReadingFlow = button.dataset.screen === "home" && ["scan", "reading", "reveal"].includes(name);
+    const active = button.dataset.screen === name || isProgressTab || isSettingsTab || isReadingFlow;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  $$(".screen-tabs [data-screen]").forEach(button => {
+    button.classList.toggle("active", button.dataset.screen === name);
+  });
   document.body.dataset.screen = name;
   focusScreenHeading(name);
   if (name === "home") renderHome();
@@ -2171,7 +2191,7 @@ function connectEvents() {
     void loadLeaderboard();
   });
   $("#delete-data").addEventListener("click", async () => {
-    if (!window.confirm("Delete all server and local data?")) return;
+    if (!window.confirm("Delete all your saved data? This can’t be undone.")) return;
     try {
       await api("/players/me", { method: "DELETE" });
       removeStoredItem(consentKey);
@@ -2184,11 +2204,11 @@ function connectEvents() {
       clearSessionToken();
       location.reload();
     } catch {
-      setStatus("Offline. Data not deleted.");
+      setStatus("You’re offline. Your data wasn’t deleted.");
     }
   });
   $("#reset-progress").addEventListener("click", () => {
-    if (!window.confirm("Clear local cache?")) return;
+    if (!window.confirm("Reset progress saved on this device? This can’t be undone.")) return;
     removeStoredItem(profileKey);
     removeStoredItem(codexCacheKey);
     removeStoredItem(localFortunesKey);

@@ -32,8 +32,8 @@ body {
   background: radial-gradient(900px 500px at 50% -10%, rgba(255, 209, 102, 0.06), transparent 70%), var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -114,11 +114,6 @@ h2 { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.2; fon
   background: var(--surface);
   font-size: 12px;
 }
-.hud-level { display: flex; align-items: center; gap: 8px; }
-.hud-lv { color: var(--gold); font-weight: 700; }
-.hud-rank { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.xp-track { display: block; width: 48px; height: 4px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, 0.1); }
-.xp-track i { display: block; height: 100%; background: var(--gold); transition: width 0.4s ease; }
 .hud-pill { color: var(--ink); font-weight: 600; white-space: nowrap; }
 .icon-button {
   display: grid;
@@ -134,22 +129,25 @@ h2 { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.2; fon
 .sound-button.is-on { color: var(--gold); border-color: var(--border-strong); }
 
 /* Layout */
-main { width: min(680px, 92vw); margin: 12px auto 40px; }
+main { width: min(760px, 92vw); margin: 12px auto 40px; }
 .screen { display: none; }
 .screen.active { display: block; }
-.stack { display: grid; gap: 16px; }
-.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; }
-.panel { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 18px; }
+.stack { display: grid; gap: 20px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-top: 8px; }
+.screen-hint { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.panel { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 20px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .panel-head h2 { margin: 0; font-size: 1.05rem; }
 .progress-line { height: 5px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, 0.08); }
 .progress-line i { display: block; width: 0; height: 100%; background: var(--gold); transition: width 0.4s ease; }
 
 /* Home */
-.home-stack { gap: 24px; }
-.hero { display: grid; gap: 18px; justify-items: center; text-align: center; padding: 36px 0 20px; }
-.hero-emblem { width: 112px; height: 112px; border-radius: 22px; border: 1px solid var(--border-strong); object-fit: cover; }
+.home-stack { min-height: calc(100svh - 184px); align-content: center; gap: 0; }
+.hero { display: grid; gap: 20px; justify-items: center; text-align: center; padding: 12px 0 24px; }
+.hero-emblem { width: 96px; height: 96px; border-radius: 20px; border: 1px solid var(--border-strong); object-fit: cover; }
 .hero h1 { font-size: clamp(2.4rem, 7vw, 3.8rem); }
+.hero-copy { max-width: 38ch; margin: -6px 0 0; color: var(--muted); font-size: 15px; }
+.hero .button-row { justify-content: center; gap: 12px; }
 
 /* Quests */
 .quest-list { display: grid; gap: 8px; }
@@ -313,20 +311,25 @@ main { width: min(680px, 92vw); margin: 12px auto 40px; }
 .fortune-card.compact { padding: 18px; }
 .fortune-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
 .fortune-thumb { border-radius: 10px; object-fit: cover; border: 1px solid rgba(76, 55, 36, 0.25); flex: 0 0 auto; }
-.fortune-opening { margin: 0 0 18px; font-family: var(--font-display); font-size: clamp(1.25rem, 2.5vw, 1.7rem); line-height: 1.25; }
+.fortune-opening { margin: 0 0 18px; font-family: var(--font-body); font-size: clamp(1.2rem, 2.3vw, 1.55rem); font-weight: 650; line-height: 1.35; }
 .finger-lines { margin: 0 0 16px; padding: 0; list-style: none; border-top: 1px solid rgba(76, 55, 36, 0.16); }
 .finger-lines li { display: grid; grid-template-columns: 68px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(76, 55, 36, 0.12); }
 .finger-name { color: var(--paper-muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; padding-top: 3px; }
 .finger-text { font-size: 13px; line-height: 1.5; }
-.fortune-closing { margin: 0 0 14px; font-family: var(--font-display); font-size: 15px; font-style: italic; line-height: 1.45; }
+.fortune-closing { margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
 .fortune-footer { color: var(--paper-muted); font-size: 10px; letter-spacing: 0.1em; opacity: 0.75; }
 
 .reward-bar { display: grid; gap: 14px; }
 .reward-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .rarity-stars { font-size: 18px; letter-spacing: 0.08em; }
 .reward-stat { font-size: 13px; font-weight: 600; color: var(--ink); }
-.reveal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.reveal-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.extra-actions { border-top: 1px solid var(--border); padding-top: 10px; }
+.extra-actions summary { color: var(--muted); font-size: 13px; cursor: pointer; }
+.extra-actions[open] summary { margin-bottom: 10px; color: var(--ink); }
+.extra-actions .button-row { gap: 8px; }
 .oracle-answer { display: grid; gap: 10px; }
+.oracle-answer h2 { margin: 0; font-size: 1.1rem; }
 .oracle-question { margin: 0; font-weight: 600; }
 .oracle-answer textarea {
   width: 100%;
@@ -387,7 +390,7 @@ main { width: min(680px, 92vw); margin: 12px auto 40px; }
 .collection-item[open] summary::after { content: "−"; color: var(--gold); }
 .collection-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .collection-item .category-pill { border-color: var(--border); color: var(--muted); }
-.collection-opening { font-family: var(--font-display); font-size: 16px; line-height: 1.35; }
+.collection-opening { font-size: 15px; font-weight: 600; line-height: 1.4; }
 .collection-content { padding: 0 16px 16px; display: grid; gap: 10px; justify-items: start; }
 
 /* Rank & Leaderboard */
@@ -584,9 +587,15 @@ main { width: min(680px, 92vw); margin: 12px auto 40px; }
 @keyframes flash-out { from { opacity: 1; } to { opacity: 0; } }
 
 @media (max-width: 600px) {
-  .hud-rank, .xp-track { display: none; }
   .field-grid { grid-template-columns: 1fr; }
   .bottom-nav { width: calc(100vw - 20px); justify-content: space-between; }
   .nav-button { flex: 1; flex-direction: column; gap: 2px; padding: 7px 4px; font-size: 10px; }
   .finger-lines li { grid-template-columns: 1fr; gap: 2px; }
+  .hero .button-row { width: min(100%, 320px); flex-direction: column; }
+  .hero .button-row .button { width: 100%; }
+  .section-head:has(.screen-tabs) { align-items: stretch; }
+  .screen-tabs { width: 100%; }
+  .screen-tabs .filter-chip { flex: 1; }
+  .panel { padding: 16px; }
+  .reveal-actions { grid-template-columns: 1fr; }
 }

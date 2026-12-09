@@ -4,44 +4,44 @@ export const MAX_LEVEL = 40;
 export const LEVEL_UP_SHARDS = 2;
 
 export const RANKS = Object.freeze([
-  { level: 1, name: "Palm Curious", sigil: "✋", blurb: "You looked. That is most of the job." },
-  { level: 3, name: "Rune Dabbler", sigil: "✦", blurb: "Small symbols, large confidence." },
-  { level: 5, name: "Omen Apprentice", sigil: "☾", blurb: "The moon has your number now." },
-  { level: 8, name: "Hand Whisperer", sigil: "✧", blurb: "You speak fluent knuckle." },
-  { level: 12, name: "Doom Prophet", sigil: "◉", blurb: "Your predictions are legally ominous." },
-  { level: 16, name: "Cosmic Menace", sigil: "☄", blurb: "The stars have filed a complaint." },
-  { level: 21, name: "Certified Oracle", sigil: "♛", blurb: "The certificate is imaginary but framed." },
-  { level: 27, name: "Fate Itself", sigil: "∞", blurb: "Please stop reading your own palm." }
+  { level: 1, name: "Just started", sigil: "✋", blurb: "Your first reading is ready." },
+  { level: 3, name: "Getting the hang", sigil: "✦", blurb: "You’re getting the feel for it." },
+  { level: 5, name: "Palm reader", sigil: "☾", blurb: "You’ve found your rhythm." },
+  { level: 8, name: "Regular", sigil: "✧", blurb: "You know your way around a reading." },
+  { level: 12, name: "Pretty good", sigil: "◉", blurb: "You’ve seen a lot of hands." },
+  { level: 16, name: "On a roll", sigil: "☄", blurb: "Keep the readings coming." },
+  { level: 21, name: "Palm pro", sigil: "♛", blurb: "You’ve got this down." },
+  { level: 27, name: "All the way up", sigil: "∞", blurb: "You’ve reached the top level." }
 ]);
 
 export const QUEST_POOL = Object.freeze([
-  { id: "reading", icon: "✦", title: "Open the veil", blurb: "1 reading", target: 1, event: "reading", xp: 30, shards: 3 },
-  { id: "camera", icon: "◉", title: "Face the lens", blurb: "1 camera scan", target: 1, event: "camera", xp: 45, shards: 5 },
-  { id: "argue", icon: "⚡", title: "Talk back", blurb: "Argue 1×", target: 1, event: "argue", xp: 25, shards: 2 },
-  { id: "accept", icon: "♡", title: "Surrender", blurb: "Accept 2×", target: 2, event: "accept", xp: 35, shards: 3 },
-  { id: "discover", icon: "✧", title: "New to you", blurb: "2 new cards", target: 2, event: "newFortune", xp: 50, shards: 5 },
-  { id: "reroll", icon: "↻", title: "Not that one", blurb: "Reroll 2×", target: 2, event: "reroll", xp: 30, shards: 3 },
-  { id: "daily", icon: "☀", title: "Daily devotion", blurb: "1 daily", target: 1, event: "daily", xp: 40, shards: 4 },
-  { id: "share", icon: "↗", title: "Spread the doom", blurb: "Share 1×", target: 1, event: "share", xp: 30, shards: 3 }
+  { id: "reading", icon: "✦", title: "Get a reading", blurb: "1 reading", target: 1, event: "reading", xp: 30, shards: 3 },
+  { id: "camera", icon: "◉", title: "Try the camera", blurb: "1 camera scan", target: 1, event: "camera", xp: 45, shards: 5 },
+  { id: "argue", icon: "⚡", title: "Say what you think", blurb: "1 reaction", target: 1, event: "argue", xp: 25, shards: 2 },
+  { id: "accept", icon: "♡", title: "Keep two readings", blurb: "2 readings", target: 2, event: "accept", xp: 35, shards: 3 },
+  { id: "discover", icon: "✧", title: "Find two new cards", blurb: "2 new cards", target: 2, event: "newFortune", xp: 50, shards: 5 },
+  { id: "reroll", icon: "↻", title: "Try a new reading", blurb: "2 new readings", target: 2, event: "reroll", xp: 30, shards: 3 },
+  { id: "daily", icon: "☀", title: "Get today’s reading", blurb: "1 daily reading", target: 1, event: "daily", xp: 40, shards: 4 },
+  { id: "share", icon: "↗", title: "Share a reading", blurb: "1 share", target: 1, event: "share", xp: 30, shards: 3 }
 ]);
 
 export const ACHIEVEMENT_DEFS = Object.freeze([
-  { id: "first_reading", name: "Palm Pilot", description: "1 reading", icon: "✋", metric: "readings", target: 1 },
-  { id: "argue_five", name: "Appeals Department", description: "Argue 5×", icon: "⚡", metric: "argues", target: 5 },
-  { id: "accept_five", name: "Fine, I Accept", description: "Accept 5×", icon: "♡", metric: "accepts", target: 5 },
-  { id: "collect_wide", name: "Open Spaces", description: "1 wide card", icon: "↔", metric: "category:wide", target: 1 },
-  { id: "collect_thumb", name: "Thumbs Up-ish", description: "1 thumb card", icon: "☝", metric: "category:thumb", target: 1 },
-  { id: "collect_fist", name: "Steady Resolve", description: "1 fist card", icon: "✊", metric: "category:fist", target: 1 },
-  { id: "collect_small", name: "Small Wonders", description: "1 small card", icon: "·", metric: "category:small", target: 1 },
-  { id: "collect_balanced", name: "Even Keel", description: "1 balanced card", icon: "⚖", metric: "category:balanced", target: 1 },
-  { id: "first_daily", name: "Daily Omen", description: "1 daily claim", icon: "☀", metric: "daily", target: 1 },
-  { id: "streak_seven", name: "Calendar Menace", description: "7-day streak", icon: "🔥", metric: "dailyStreak", target: 7 },
-  { id: "reroll_five", name: "Again, But Worse", description: "Reroll 5×", icon: "↻", metric: "rerolls", target: 5 },
-  { id: "golden_first", name: "Gilded Grip", description: "1 golden reroll", icon: "✦", metric: "goldenRerolls", target: 1 },
-  { id: "collector_ten", name: "Cabinet of Curiosities", description: "10 cards", icon: "▣", metric: "collected", target: 10 },
-  { id: "collector_twentyfive", name: "Archivist of Doom", description: "25 cards", icon: "▤", metric: "collected", target: 25 },
-  { id: "share_first", name: "Bad News Travels", description: "Share 1 card", icon: "↗", metric: "shares", target: 1 },
-  { id: "level_ten", name: "Double Digits", description: "Level 10", icon: "✧", metric: "level", target: 10 }
+  { id: "first_reading", name: "First reading", description: "Get your first reading", icon: "✋", metric: "readings", target: 1 },
+  { id: "argue_five", name: "Speak up", description: "Share your thoughts 5 times", icon: "⚡", metric: "argues", target: 5 },
+  { id: "accept_five", name: "Fair enough", description: "Keep 5 readings", icon: "♡", metric: "accepts", target: 5 },
+  { id: "collect_wide", name: "Open hand", description: "Get an open hand card", icon: "↔", metric: "category:wide", target: 1 },
+  { id: "collect_thumb", name: "Thumbs up", description: "Get a thumb out card", icon: "☝", metric: "category:thumb", target: 1 },
+  { id: "collect_fist", name: "Closed hand", description: "Get a closed hand card", icon: "✊", metric: "category:fist", target: 1 },
+  { id: "collect_small", name: "Small hand", description: "Get a small hand card", icon: "·", metric: "category:small", target: 1 },
+  { id: "collect_balanced", name: "In between", description: "Get an in between card", icon: "⚖", metric: "category:balanced", target: 1 },
+  { id: "first_daily", name: "Daily reader", description: "Get your first daily reading", icon: "☀", metric: "daily", target: 1 },
+  { id: "streak_seven", name: "One week in", description: "Keep a 7-day streak", icon: "🔥", metric: "dailyStreak", target: 7 },
+  { id: "reroll_five", name: "Give it another go", description: "Try 5 new readings", icon: "↻", metric: "rerolls", target: 5 },
+  { id: "golden_first", name: "A little upgrade", description: "Get a better reading once", icon: "✦", metric: "goldenRerolls", target: 1 },
+  { id: "collector_ten", name: "Card collector", description: "Collect 10 cards", icon: "▣", metric: "collected", target: 10 },
+  { id: "collector_twentyfive", name: "Big collection", description: "Collect 25 cards", icon: "▤", metric: "collected", target: 25 },
+  { id: "share_first", name: "Share it", description: "Share a card", icon: "↗", metric: "shares", target: 1 },
+  { id: "level_ten", name: "Double digits", description: "Reach level 10", icon: "✧", metric: "level", target: 10 }
 ]);
 
 const CATEGORIES = ["wide", "thumb", "fist", "small", "balanced"];

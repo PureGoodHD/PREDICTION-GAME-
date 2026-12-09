@@ -32,6 +32,7 @@ export const appMarkup = `
     <section class="screen active" data-screen="home" aria-labelledby="home-title">
       <div class="stack home-stack">
         <div class="hero">
+          <img class="hero-emblem" src="/art/hand-wide.jpg" alt="" width="112" height="112" />
           <h1 id="home-title">Read your palm.</h1>
           <div class="button-row">
             <button id="open-camera" class="button primary big" type="button">Scan hand</button>
@@ -135,6 +136,7 @@ export const appMarkup = `
         </div>
         <div id="daily-result" class="list-content" aria-live="polite"></div>
         <div id="daily-empty" class="panel daily-empty">
+          <img class="daily-card-art" src="/art/rarity-common.jpg" alt="" width="120" height="160" />
           <button id="claim-daily" class="button primary big" type="button">Claim</button>
         </div>
         <p id="daily-offline-note" class="offline-note" role="status" hidden>Offline · standard pool</p>
@@ -164,9 +166,12 @@ export const appMarkup = `
         </div>
         <div class="panel rank-card">
           <div class="rank-top">
-            <div>
-              <h2 id="rank-name">Palm Curious</h2>
-              <p id="rank-next" class="mini-note"></p>
+            <div class="rank-identity">
+              <div id="rank-emblem" class="rank-emblem" aria-hidden="true">✋</div>
+              <div>
+                <h2 id="rank-name">Palm Curious</h2>
+                <p id="rank-next" class="mini-note"></p>
+              </div>
             </div>
             <div class="rank-stats">
               <div><strong id="rank-readings">0</strong><span>readings</span></div>

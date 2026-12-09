@@ -29,6 +29,7 @@ import { createGameMachine } from "./state-machine.js";
 import { startCamera } from "./vision.js";
 import { appMarkup } from "./template.js";
 import { hashString, rarityFor, rarityForFortune, starString } from "./rarity.js";
+import { handArtFor, rankArtFor } from "./art.js";
 import { mergeServerProgression } from "./server-progress.js";
 import {
   ACHIEVEMENT_DEFS,
@@ -483,6 +484,20 @@ function renderRankCard() {
   const level = levelFromXp(profile.xp);
   const rank = rankForLevel(level.level);
   const next = nextRank(level.level);
+  const emblem = $("#rank-emblem");
+  if (emblem) {
+    const art = rankArtFor(rank.level);
+    if (art) {
+      const img = document.createElement("img");
+      img.src = art;
+      img.alt = "";
+      img.width = 52;
+      img.height = 52;
+      emblem.replaceChildren(img);
+    } else {
+      emblem.textContent = rank.sigil;
+    }
+  }
   const name = $("#rank-name");
   if (name) name.textContent = `Lv ${level.level} · ${rank.name}`;
   const nextLabel = $("#rank-next");
@@ -684,6 +699,17 @@ function appendFortune(container, fortune, { compact = false, rarity = null } = 
   const article = createElement("article", `fortune-card${compact ? " compact" : ""} rarity-${tier.id}`);
   article.style.setProperty("--rarity", tier.color);
   const header = createElement("div", "fortune-card-heading");
+  const art = handArtFor(fortune.category);
+  if (art) {
+    const thumb = document.createElement("img");
+    thumb.className = "fortune-thumb";
+    thumb.src = art;
+    thumb.alt = "";
+    thumb.width = compact ? 32 : 44;
+    thumb.height = compact ? 32 : 44;
+    thumb.loading = "lazy";
+    header.append(thumb);
+  }
   header.append(
     createElement("span", "category-pill", fortune.category),
     createElement("span", `rarity-pill rarity-${tier.id}`, `${starString(tier, { empty: false })} ${tier.name}`)

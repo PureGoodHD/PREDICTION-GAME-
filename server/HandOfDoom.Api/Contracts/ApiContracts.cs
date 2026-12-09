@@ -77,8 +77,10 @@ public sealed record ReadingResponse(
     RarityDto Rarity,
     ReadingRewardDto Rewards,
     ProgressionDto Progression,
-    string Source
-);
+    string Source)
+{
+    public OracleAnswerDto? Answer { get; init; }
+}
 
 public sealed record ReadingRewardDto(int Xp, int Shards, int Streak, bool IsNew);
 
@@ -109,6 +111,8 @@ public sealed record ProgressResponse(
 );
 
 public sealed record SettingsResponse(bool MatureConfirmed, bool MatureEnabled);
+
+public sealed record PlayerCreateRequest(Guid Id);
 
 public sealed record PlayerDto(
     Guid Id,
@@ -262,4 +266,37 @@ public sealed record GlobalOmenInput(
     string Kind,
     DateTimeOffset? StartsAt,
     DateTimeOffset? EndsAt
+);
+
+public sealed record OracleQuestionDto(
+    long Id,
+    string Text,
+    string Category,
+    bool Active
+);
+
+public sealed record OracleQuestionsResponse(
+    IReadOnlyList<OracleQuestionDto> Items,
+    int Total
+);
+
+public sealed record OracleAnswerRequest(
+    long QuestionId,
+    string Answer
+);
+
+public sealed record OracleAnswerResponse(
+    long QuestionId,
+    string Text,
+    string Category,
+    string Answer,
+    DateTimeOffset AnsweredAt
+);
+
+public sealed record OracleAnswerDto(
+    long QuestionId,
+    string Text,
+    string Category,
+    string Answer,
+    DateTimeOffset AnsweredAt
 );

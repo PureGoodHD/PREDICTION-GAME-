@@ -168,6 +168,14 @@ export const appMarkup = `
             <button id="share-reading" class="button share-button" type="button">Share card</button>
           </div>
           <p id="reading-offline-note" class="offline-note" role="status" hidden>After Dark is offline. The all-ages fallback is ready.</p>
+          <div id="oracle-answer" class="panel oracle-answer" hidden>
+            <p class="eyebrow">The oracle asks</p>
+            <h2 id="oracle-question-text">The future is listening.</h2>
+            <p id="oracle-question-category" class="mini-note"></p>
+            <textarea id="oracle-answer-input" class="oracle-answer-input" rows="3" placeholder="Answer honestly. The oracle loves specifics, contradictions, and kitchen-table truths."></textarea>
+            <button id="oracle-submit-answer" class="button secondary" type="button">Send answer to the oracle</button>
+            <p id="oracle-answer-status" class="mini-note" role="status"></p>
+          </div>
         </aside>
       </div>
     </section>

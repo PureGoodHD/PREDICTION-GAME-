@@ -255,6 +255,27 @@ public sealed class AdminAuditLog
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
+public sealed class OracleQuestion
+{
+    public long Id { get; set; }
+    public string Text { get; set; } = "";
+    public string Category { get; set; } = "";
+    public bool Active { get; set; } = true;
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public sealed class PlayerOracleAnswer
+{
+    public Guid PlayerId { get; set; }
+    public long QuestionId { get; set; }
+    public string Answer { get; set; } = "";
+    public DateTimeOffset AnsweredAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public Player Player { get; set; } = null!;
+    public OracleQuestion OracleQuestion { get; set; } = null!;
+}
+
 public sealed class AppConfig
 {
     public string Key { get; set; } = "";

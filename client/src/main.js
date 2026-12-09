@@ -13,8 +13,10 @@ import {
   getSessionToken,
   loadCurrentSeason,
   loadLeaderboard as fetchLeaderboard,
+  loadOracleQuestions,
   loginAccount,
   logoutAccount,
+  submitOracleAnswer,
   registerAccount,
   removeStoredItem,
   setStoredItem,
@@ -104,6 +106,14 @@ const state = {
   rated: false,
   dailyLoading: false,
   oracleLine: null,
+  oracleQuestions: [],
+  oracleCursor: 0,
+  oracleQuestion: null,
+  oracleAnswer: null,
+  oracleAnswered: false,
+  oracleAnsweredIds: new Set(),
+  oracleLoading: false,
+  oracleAnswerError: "",
   sharedKey: null,
   account: null,
   accountLoading: false,
@@ -841,6 +851,14 @@ function displayReading(reading, { source = "scan", minRarity = null } = {}) {
   reading.rarity = tier;
   state.current = reading;
   state.rated = false;
+  state.oracleAnswer = null;
+  state.oracleAnswered = false;
+  state.oracleAnswerError = "";
+  if (reading?.Answer?.answer) {
+    state.oracleAnswer = String(reading.Answer.answer);
+    state.oracleAnsweredIds.add(String(reading.Answer.questionId));
+    state.oracleAnswered = true;
+  }
   if (reading.online === false) rememberLocalFortune(fortune);
   const seenKey = reading.readingId ? `server:${fortune.id}` : `local:${fortune.id}`;
   const localIsNew = !state.profile.seen.includes(seenKey);
@@ -900,6 +918,7 @@ function displayReading(reading, { source = "scan", minRarity = null } = {}) {
   }
   const article = appendFortune($("#fortune-card"), fortune, { rarity: tier });
   if (article) article.classList.add("flip-in");
+  renderOracleAnswer();
   updateRevealActions();
   $("#reading-offline-note").hidden = !(state.matureEnabled && offline);
   setOfflineNote(state.matureEnabled && offline);
@@ -954,6 +973,12 @@ async function getReading(features, { source = "fate", minRarity = null, golden 
       online: result.online,
       rarity: result.reading?.rarity?.id ?? null
     });
+    if (result.online) {
+      await prepareOracleQuestion();
+    }
+    else {
+      state.oracleQuestion = null;
+    }
     displayReading({ ...result.reading, online: result.online }, { source, minRarity });
   } finally {
     state.readingInFlight = false;
@@ -990,17 +1015,115 @@ function stopRitual() {
   state.ritualTimer = 0;
 }
 
+function renderOracleAnswer() {
+  const panel = $("#oracle-answer");
+  const question = state.oracleQuestion;
+  const input = $("#oracle-answer-input");
+  const status = $("#oracle-answer-status");
+  const submit = $("#oracle-submit-answer");
+  if (!panel) return;
+  if (!question) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  const text = $("#oracle-question-text");
+  if (text) text.textContent = question.text;
+  const category = $("#oracle-question-category");
+  if (category) category.textContent = `Filed under ${question.category ?? "fate"} · the oracle keeps its own records`;
+  if (state.oracleAnswered) {
+    if (input) input.disabled = true;
+    if (submit) submit.hidden = true;
+    if (status) status.textContent = `Recorded. The oracle will weigh: "${state.oracleAnswer}".`;
+    updateRevealActions();
+    return;
+  }
+  if (input) input.disabled = false;
+  if (input && input.value !== (state.oracleAnswer ?? "")) input.value = state.oracleAnswer ?? "";
+  if (submit) {
+    submit.hidden = false;
+    submit.disabled = state.oracleLoading || !(input?.value ?? "").trim();
+  }
+  if (status) status.textContent = state.oracleAnswerError;
+}
+
+async function prepareOracleQuestion() {
+  try {
+    if (state.oracleQuestions.length === 0) {
+      const result = await loadOracleQuestions({ limit: 12 });
+      state.oracleQuestions = Array.isArray(result?.items)
+        ? result.items.filter(item => item && Number.isFinite(Number(item.id))).slice(0, 12)
+        : [];
+    }
+    const list = state.oracleQuestions;
+    let question = null;
+    if (list.length > 0) {
+      const answered = state.oracleAnsweredIds;
+      const start = state.oracleCursor % list.length;
+      for (let offset = 0; offset < list.length; offset += 1) {
+        const candidate = list[(start + offset) % list.length];
+        if (!answered.has(String(candidate.id))) {
+          question = candidate;
+          state.oracleCursor = (start + offset + 1) % list.length;
+          break;
+        }
+      }
+      if (!question) state.oracleCursor = 0;
+    }
+    state.oracleQuestion = question;
+    return question;
+  } catch {
+    state.oracleQuestion = null;
+    return null;
+  }
+}
+
+async function handleOracleAnswerSubmit() {
+  const question = state.oracleQuestion;
+  if (!question || state.oracleLoading) return;
+  const input = $("#oracle-answer-input");
+  const answer = (input?.value ?? state.oracleAnswer ?? "").trim();
+  if (!answer) {
+    setStatus("The oracle wants a real answer before it reads your future.");
+    return;
+  }
+  state.oracleLoading = true;
+  setStatus("Sending your answer to the oracle…");
+  try {
+    const result = await submitOracleAnswer({ questionId: question.id, answer });
+    state.oracleAnswer = String(result?.answer ?? answer);
+    state.oracleAnsweredIds.add(String(question.id));
+    state.oracleAnswered = true;
+    setStatus("The oracle has heard you.");
+    renderOracleAnswer();
+    audio.play("accept");
+    toast({ icon: "◉", title: "Answer received", message: "The oracle has recorded your answer.", tone: "cool" });
+    trackEvent("oracle_answered", { category: String(question.category ?? "fate") });
+  } catch (error) {
+    state.oracleAnswerError = error?.message ?? "The oracle missed your answer.";
+    setStatus(state.oracleAnswerError);
+  } finally {
+    state.oracleLoading = false;
+  }
+}
+
 function updateRevealActions() {
+  const awaitingAnswer = state.online !== false && state.oracleQuestion !== null && !state.oracleAnswered;
+  const locked = state.rated || awaitingAnswer;
   const accept = $("#accept-reading");
-  if (accept) accept.disabled = state.rated;
+  if (accept) accept.disabled = locked;
   const argue = $("#argue-reading");
-  if (argue) argue.disabled = state.rated;
+  if (argue) argue.disabled = locked;
+  const reroll = $("#reroll-reading");
+  if (reroll) reroll.disabled = locked;
   const golden = $("#golden-reroll");
   if (golden) {
-    golden.disabled = state.profile.shards < 2;
-    golden.title = state.profile.shards < 2
-      ? "Need 2 fate shards for a guaranteed Rare or better."
-      : "Spend 2 shards for a guaranteed Rare or better.";
+    golden.disabled = state.profile.shards < 2 || awaitingAnswer;
+    golden.title = awaitingAnswer
+      ? "Answer the oracle's question before sentencing fate."
+      : state.profile.shards < 2
+        ? "Need 2 fate shards for a guaranteed Rare or better."
+        : "Spend 2 shards for a guaranteed Rare or better.";
   }
 }
 
@@ -1046,6 +1169,8 @@ function sendRating(reading, action) {
 async function rateReading(action) {
   const reading = state.current;
   if (!reading || state.readingInFlight) return;
+  const awaitingAnswer = state.online !== false && state.oracleQuestion !== null && !state.oracleAnswered;
+  if (awaitingAnswer) return;
   if ((action === "accept" || action === "argue") && state.rated) return;
   trackEvent("rating", { action, online: state.online !== false });
   if (action === "golden") {
@@ -2156,6 +2281,13 @@ function connectEvents() {
   $("#reroll-reading").addEventListener("click", () => void rateReading("reroll"));
   $("#golden-reroll").addEventListener("click", () => void rateReading("golden"));
   $("#share-reading").addEventListener("click", () => void shareCurrent());
+  $("#oracle-answer-input").addEventListener("input", () => {
+    const input = $("#oracle-answer-input");
+    const submit = $("#oracle-submit-answer");
+    if (state.oracleAnswered) return;
+    if (submit) submit.disabled = state.oracleLoading || !(input?.value ?? "").trim();
+  });
+  $("#oracle-submit-answer").addEventListener("click", () => void handleOracleAnswerSubmit());
   $("#claim-daily").addEventListener("click", () => void claimDaily());
   $("#sound-toggle").addEventListener("click", () => setSound(!state.sound));
   $("#settings-sound").addEventListener("click", () => setSound(!state.sound));

@@ -13,6 +13,10 @@ The project is prepared for Cloudflare Pages, Render, and Supabase. No account c
 5. The Render service also applies pending migrations on startup because `AUTO_MIGRATE=true`.
 6. The migrations enable row-level security on every table. Only the API connects to Postgres.
 
+The migration set lives in `server/HandOfDoom.Api/Migrations` and is applied in filename order (legacy runner keys on the file name including the `.sql` suffix): `001_initial.sql`, `002_default_content.sql`, `003_after_dark_pack.sql` (+ down), `004_accounts_progression.sql`, `005_seasons.sql`, `006_analytics_admin.sql`, `007_fortune_timestamps.sql`, `008_legacy_progress_import.sql`, `009_oracle_answers.sql`.
+
+See `docs/PROJECT-SUMMARY.md` for the project-wide orientation, game loop, and roadmap.
+
 ## 2. Render API
 
 1. Connect the repository to Render and select the `render.yaml` blueprint.

@@ -248,6 +248,56 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Oracle_questions_are_listed_and_answers_are_stored()
+    {
+        using var client = factory.CreatePlayerClient(out var playerId);
+        using var _client = client;
+        await factory.CreatePlayerAsync(client, playerId);
+
+        var questions = await client.GetFromJsonAsync<OracleQuestionsResponse>("/api/oracle/questions");
+        Assert.NotNull(questions);
+        Assert.True(questions!.Items.Count > 0);
+
+        var question = questions.Items[0];
+        var answer = await client.PostAsJsonAsync("/api/oracle/answers", new { questionId = question.Id, answer = "I keep meaning to call my brother." });
+        Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+        var body = await answer.Content.ReadFromJsonAsync<OracleAnswerResponse>();
+        Assert.NotNull(body);
+        Assert.Equal(question.Id, body!.QuestionId);
+        Assert.Equal("I keep meaning to call my brother.", body.Answer);
+
+        var missing = await client.PostAsJsonAsync("/api/oracle/answers", new { questionId = 999999, answer = "Who knows." });
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+
+        var empty = await client.PostAsJsonAsync("/api/oracle/answers", new { questionId = question.Id, answer = "   " });
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+    }
+
+    [Fact]
+    public async Task Oracle_answer_weaves_into_the_prediction()
+    {
+        using var client = factory.CreatePlayerClient(out var playerId);
+        using var _client = client;
+        await factory.CreatePlayerAsync(client, playerId);
+
+        var questions = await client.GetFromJsonAsync<OracleQuestionsResponse>("/api/oracle/questions");
+        Assert.NotNull(questions);
+        var question = questions!.Items[0];
+
+        var answered = await client.PostAsJsonAsync("/api/oracle/answers", new { questionId = question.Id, answer = "I keep meaning to call my brother." });
+        Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
+        var answerBody = await answered.Content.ReadFromJsonAsync<OracleAnswerResponse>();
+        Assert.NotNull(answerBody);
+        Assert.Equal("I keep meaning to call my brother.", answerBody!.Answer);
+
+        var reading = await CreateReadingAsync(client);
+        Assert.NotNull(reading.Answer);
+        Assert.Equal(question.Id, reading.Answer!.QuestionId);
+        Assert.Equal("I keep meaning to call my brother.", reading.Answer.Answer);
+        Assert.Equal(question.Category, reading.Answer.Category);
+    }
+
+    [Fact]
     public async Task Import_restores_local_progress_and_level_up_awards_shards()
     {
         var (client, _) = await NewPlayerAsync();

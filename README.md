@@ -16,8 +16,21 @@ A sarcastic palm-reading browser game. Camera hand tracking runs locally; the AP
 - **Live oracle events.** New omens and leaderboard updates arrive over server-sent events. The game remains playable while the stream reconnects.
 - **Share cards.** Export a fortune as a PNG share card (falls back to a download when native sharing is unavailable).
 - **After Dark.** An optional 18+ fortune pack behind an explicit confirmation, with its own tone and content.
+- **The Oracle's questions.** The main game now centers on predicting your future. Players answer oracle questions about themselves; the API stores the answer and the reading/reroll flow turns it into the future prediction.
+- **Future predictions.** Each reading is paired with an oracle question about the player. The player answers; the prediction (fortune + answer) becomes real when rated **accept**, **argue**, or **reroll**.
 
 Progress lives in the ASP.NET Core API and PostgreSQL. A local profile copy keeps the interface responsive and preserves device-only `seen` data for offline reveals.
+
+## How the game works
+
+The core loop is simple: **you read your fate, the oracle asks you about your future, and you rate the prediction.**
+
+1. The player starts a reading (camera hand tracking or the all-ages fallback).
+2. The oracle delivers a fortune/omen and asks an oracle question about the player (`GET /api/oracle/questions`, rotated per prediction).
+3. The player answers the question in the reveal screen (`POST /api/oracle/answers`) and rates the prediction: **accept**, **argue**, or **reroll** (golden reroll spends 2 fate shards and guarantees a higher rarity). Rating actions are held until the answer is submitted, so every prediction is witnessed before it is judged.
+4. The server owns XP, shards, favor, streaks, quests, achievements, seasons, and omens; the client merges server progression into the local profile and keeps device-only `seen` data local.
+
+Quests, achievements, leaderboards, codex, feedback, analytics, and admin tooling are side content layered on top of the prediction loop.
 
 ## Privacy
 
@@ -79,10 +92,19 @@ All JSON routes are under `/api`. Authenticated player routes require the `Autho
 - `POST /api/readings` and `POST /api/readings/{id}/rate`
 - `POST /api/daily`
 - `GET /api/codex`
+- `GET /api/players` and `POST /api/players`
 - `GET /api/players/me/progress`
+- `POST /api/players/me/import`
+- `POST /api/players/me/share`
+- `POST /api/players/me/progress/quests/{questId}/claim`
+- `GET /api/players/me/history`
+- `POST /api/players/me/favorites/{fortuneId}`
+- `DELETE /api/players/me`
 - `GET /api/leaderboards?board=xp&limit=25`
 - `GET /api/seasons/current`
 - `GET /api/omens`
+- `GET /api/oracle/questions?category=&limit=`
+- `POST /api/oracle/answers`
 - `GET /api/events/stream` (SSE)
 - `POST /api/feedback`
 

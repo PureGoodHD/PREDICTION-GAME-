@@ -22,6 +22,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<AnalyticsEvent> AnalyticsEvents => Set<AnalyticsEvent>();
     public DbSet<GlobalOmen> GlobalOmens => Set<GlobalOmen>();
     public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
+    public DbSet<OracleQuestion> OracleQuestions => Set<OracleQuestion>();
+    public DbSet<PlayerOracleAnswer> PlayerOracleAnswers => Set<PlayerOracleAnswer>();
     public DbSet<AppConfig> AppConfig => Set<AppConfig>();
     public DbSet<SchemaMigration> SchemaMigrations => Set<SchemaMigration>();
 
@@ -365,6 +367,38 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(log => log.DetailsJson).HasColumnName("details").HasColumnType("jsonb");
             entity.Property(log => log.CreatedAt).HasColumnName("created_at");
             entity.HasIndex(log => log.CreatedAt);
+        });
+
+        modelBuilder.Entity<OracleQuestion>(entity =>
+        {
+            entity.ToTable("oracle_questions");
+            entity.HasKey(question => question.Id);
+            entity.Property(question => question.Id).HasColumnName("id").UseIdentityByDefaultColumn();
+            entity.Property(question => question.Text).HasColumnName("text");
+            entity.Property(question => question.Category).HasColumnName("category");
+            entity.Property(question => question.Active).HasColumnName("active");
+            entity.Property(question => question.CreatedAt).HasColumnName("created_at");
+            entity.Property(question => question.UpdatedAt).HasColumnName("updated_at");
+            entity.HasIndex(question => question.Active);
+        });
+
+        modelBuilder.Entity<PlayerOracleAnswer>(entity =>
+        {
+            entity.ToTable("player_oracle_answers");
+            entity.HasKey(answer => new { answer.PlayerId, answer.QuestionId });
+            entity.Property(answer => answer.PlayerId).HasColumnName("player_id");
+            entity.Property(answer => answer.QuestionId).HasColumnName("question_id");
+            entity.Property(answer => answer.Answer).HasColumnName("answer");
+            entity.Property(answer => answer.AnsweredAt).HasColumnName("answered_at");
+            entity.HasIndex(answer => new { answer.PlayerId, answer.QuestionId });
+            entity.HasOne(answer => answer.Player)
+                .WithMany()
+                .HasForeignKey(answer => answer.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(answer => answer.OracleQuestion)
+                .WithMany()
+                .HasForeignKey(answer => answer.QuestionId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<AppConfig>(entity =>

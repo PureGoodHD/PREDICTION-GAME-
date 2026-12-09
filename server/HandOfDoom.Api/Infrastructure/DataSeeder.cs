@@ -39,7 +39,34 @@ public static class DataSeeder
             }
         }
 
+        if (!await db.OracleQuestions.AnyAsync(cancellationToken))
+        {
+            foreach (var question in OracleQuestionPool)
+            {
+                db.OracleQuestions.Add(new OracleQuestion
+                {
+                    Text = question.Text,
+                    Category = question.Category,
+                    Active = true
+                });
+            }
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         await seasons.GetCurrentAsync(cancellationToken);
     }
+
+    private static readonly (string Text, string Category)[] OracleQuestionPool =
+    [
+        ("What is the one thing you believe about yourself that most people get wrong?", "self"),
+        ("What are you secretly proud of that you'd never post about?", "self"),
+        ("What's a skill you pretend to have but don't really?", "self"),
+        ("What's your biggest risk that you're currently avoiding?", "risk"),
+        ("What's a goal you've been putting off for over a year?", "risk"),
+        ("Do you believe the future is fixed or made by choices?", "future"),
+        ("What's a choice you've been ruminating on for months?", "choices"),
+        ("What's your fear about intimacy, if any?", "love"),
+        ("What does success mean to you now, versus five years ago?", "career"),
+        ("What would your future self warn you about?", "future")
+    ];
 }

@@ -138,6 +138,7 @@ app.MapFeedbackEndpoints();
 app.MapLeaderboardEndpoints();
 app.MapAnalyticsEndpoints();
 app.MapEventEndpoints();
+app.MapOracleEndpoints();
 app.MapAdminEndpoints();
 
 app.Run();

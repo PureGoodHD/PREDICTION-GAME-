@@ -136,6 +136,18 @@ export async function loadCurrentSeason() {
   return api("/seasons/current");
 }
 
+export async function loadOracleQuestions({ category, limit } = {}) {
+  const params = new URLSearchParams();
+  if (category) params.set("category", category);
+  if (limit) params.set("limit", String(limit));
+  const query = params.toString();
+  return api(`/oracle/questions${query ? `?${query}` : ""}`);
+}
+
+export async function submitOracleAnswer({ questionId, answer }) {
+  return api("/oracle/answers", { method: "POST", body: { questionId, answer } });
+}
+
 export function eventsUrl() {
   return `${baseUrl}/api/events/stream`;
 }

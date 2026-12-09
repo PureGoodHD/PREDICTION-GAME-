@@ -908,6 +908,23 @@ main { width: min(1180px, 94vw); margin: 20px auto 80px; }
 }
 .reveal-actions { margin-top: 10px; }
 .reveal-actions .button { flex: 1 1 auto; }
+.oracle-answer { display: grid; gap: 10px; margin-top: 12px; border-color: rgba(255, 209, 102, .22); }
+.oracle-answer h2 { margin-bottom: 0; font-size: clamp(1.1rem, 2vw, 1.5rem); }
+#oracle-answer textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .04);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+  min-height: 84px;
+}
+#oracle-answer textarea:focus { outline: none; border-color: var(--line-gold); box-shadow: 0 0 0 3px rgba(255, 209, 102, .12); }
+#oracle-answer .button { justify-self: start; }
+#oracle-answer-status { margin: 0; }
 .offline-note {
   margin: 10px 0 0;
   padding: 9px 11px;

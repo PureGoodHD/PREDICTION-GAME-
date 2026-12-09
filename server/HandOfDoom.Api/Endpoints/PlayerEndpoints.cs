@@ -10,6 +10,35 @@ public static class PlayerEndpoints
 {
     public static IEndpointRouteBuilder MapPlayerEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapPost("/api/players", async (
+            PlayerCreateRequest? body,
+            AppDbContext db,
+            ProgressionService progression,
+            TimeProvider time,
+            CancellationToken cancellationToken) =>
+        {
+            if (body is null) throw new ApiException(400, "Invalid request");
+            Validation.RequirePlayerId(body.Id);
+
+            var player = await db.Players
+                .Include(item => item.Account)
+                .Include(item => item.Progress)
+                .FirstOrDefaultAsync(item => item.Id == body.Id, cancellationToken);
+            if (player is null)
+            {
+                player = new Player
+                {
+                    Id = body.Id,
+                    CreatedAt = time.GetUtcNow(),
+                    UpdatedAt = time.GetUtcNow()
+                };
+                db.Players.Add(player);
+            }
+
+            await progression.EnsureProgressAsync(player, cancellationToken);
+            return Results.Ok(new { id = player.Id });
+        });
+
         app.MapGet("/api/players/me/settings", (HttpContext context) =>
         {
             var player = ApiResults.RequirePlayer(context);

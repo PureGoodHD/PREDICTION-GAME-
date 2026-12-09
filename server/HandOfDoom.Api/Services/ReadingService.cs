@@ -40,7 +40,20 @@ public sealed class ReadingService(
             if (!spent) throw new ApiException(409, "Not enough fate shards for a golden reroll");
         }
 
-        var fortune = await fortunes.PickAsync(player.Id, category, matureAllowed, cancellationToken);
+        var predictionCategory = category;
+        var answer = await db.PlayerOracleAnswers
+            .AsNoTracking()
+            .Include(item => item.OracleQuestion)
+            .Where(item => item.PlayerId == player.Id)
+            .OrderByDescending(item => item.AnsweredAt)
+            .Take(1)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (answer is not null && !string.IsNullOrWhiteSpace(answer.OracleQuestion.Category))
+        {
+            predictionCategory = answer.OracleQuestion.Category;
+        }
+
+        var fortune = await fortunes.PickAsync(player.Id, predictionCategory, matureAllowed, cancellationToken);
         if (fortune is null) throw new ApiException(503, "No fortunes are available");
 
         var isNew = !await db.Readings.AnyAsync(
@@ -86,8 +99,15 @@ public sealed class ReadingService(
             ToDto(rarity),
             new ReadingRewardDto(reward.Xp, reward.Shards, reward.Streak, reward.IsNew),
             progressionDto,
-            normalizedSource
-        );
+            normalizedSource)
+        {
+            Answer = new OracleAnswerDto(
+                answer?.OracleQuestion.Id ?? 0,
+                answer?.OracleQuestion.Text ?? "",
+                answer?.OracleQuestion.Category ?? "",
+                answer?.Answer ?? "",
+                answer?.AnsweredAt ?? DateTimeOffset.UtcNow)
+        };
     }
 
     public async Task<RatingResult> RateAsync(
